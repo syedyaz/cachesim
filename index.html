@@ -1,0 +1,1657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cache Memory Simulator — BS Computer Science</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg2: #f6f6f4;
+    --bg3: #eeede9;
+    --text: #1a1a18;
+    --text2: #6b6b66;
+    --text3: #9c9a92;
+    --border: rgba(0,0,0,0.10);
+    --border2: rgba(0,0,0,0.18);
+    --blue: #185FA5;
+    --blue-bg: rgba(24,95,165,0.10);
+    --green: #0F6E56;
+    --green-bg: rgba(15,110,86,0.10);
+    --red: #993C1D;
+    --red-bg: rgba(153,60,29,0.10);
+    --amber: #854F0B;
+    --amber-bg: rgba(133,79,11,0.12);
+    --purple: #534AB7;
+    --purple-bg: rgba(83,74,183,0.10);
+    --radius: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 1px 4px rgba(0,0,0,0.06), 0 0 0 0.5px rgba(0,0,0,0.08);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a;
+      --bg2: #252523;
+      --bg3: #2e2e2b;
+      --text: #e8e6dc;
+      --text2: #9c9a92;
+      --text3: #6b6b66;
+      --border: rgba(255,255,255,0.10);
+      --border2: rgba(255,255,255,0.18);
+      --blue: #5B9FD4;
+      --blue-bg: rgba(91,159,212,0.12);
+      --green: #3ABDA0;
+      --green-bg: rgba(58,189,160,0.12);
+      --red: #E07050;
+      --red-bg: rgba(224,112,80,0.12);
+      --amber: #D4A050;
+      --amber-bg: rgba(212,160,80,0.14);
+      --purple: #9B96E8;
+      --purple-bg: rgba(155,150,232,0.12);
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg3);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* ===== HEADER ===== */
+  .app-header {
+    background: var(--bg);
+    border-bottom: 0.5px solid var(--border2);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 1px 8px rgba(0,0,0,0.08);
+  }
+  .app-header .logo {
+    width: 36px; height: 36px;
+    background: var(--blue);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .app-header h1 { font-size: 16px; font-weight: 600; color: var(--text); }
+  .app-header p { font-size: 12px; color: var(--text2); margin-top: 1px; }
+  .header-badges { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* ===== LAYOUT ===== */
+  .app-body { display: flex; min-height: calc(100vh - 65px); }
+
+  /* ===== SIDEBAR ===== */
+  .sidebar {
+    width: 210px;
+    flex-shrink: 0;
+    background: var(--bg);
+    border-right: 0.5px solid var(--border);
+    padding: 16px 0;
+    position: sticky;
+    top: 65px;
+    height: calc(100vh - 65px);
+    overflow-y: auto;
+  }
+  .sidebar-section { padding: 0 10px; margin-bottom: 6px; }
+  .sidebar-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--text3);
+    padding: 8px 10px 4px;
+  }
+  .nav-btn {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 9px 12px;
+    border: none;
+    background: transparent;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text2);
+    text-align: left;
+    transition: all .15s;
+    font-family: inherit;
+  }
+  .nav-btn:hover { background: var(--bg2); color: var(--text); }
+  .nav-btn.active { background: var(--blue-bg); color: var(--blue); font-weight: 500; }
+  .nav-btn .nav-icon { font-size: 15px; width: 20px; text-align: center; }
+
+  /* ===== MAIN CONTENT ===== */
+  .main { flex: 1; padding: 24px; overflow-x: hidden; max-width: 960px; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ===== CARDS ===== */
+  .card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin-bottom: 12px;
+  }
+  .section-header { margin-bottom: 20px; }
+  .section-header h2 { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+  .section-header p { font-size: 13px; color: var(--text2); line-height: 1.6; }
+
+  /* ===== CONTROLS ===== */
+  .ctrl-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 14px; }
+  .ctrl-group { display: flex; flex-direction: column; gap: 4px; }
+  .ctrl-group label { font-size: 11px; color: var(--text2); font-weight: 500; }
+
+  select, input[type=number], input[type=text] {
+    font-size: 13px;
+    padding: 7px 10px;
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius-sm);
+    background: var(--bg2);
+    color: var(--text);
+    min-width: 85px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color .15s;
+  }
+  select:focus, input:focus { border-color: var(--blue); }
+
+  button {
+    padding: 8px 16px;
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius-sm);
+    background: var(--bg2);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    transition: all .15s;
+  }
+  button:hover { background: var(--bg3); border-color: var(--border2); }
+  button:active { transform: scale(.98); }
+  .btn-primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .btn-primary:hover { opacity: .9; background: var(--blue); }
+  .btn-danger { background: var(--red); color: #fff; border-color: var(--red); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  /* ===== STATS ===== */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .stat-card { background: var(--bg2); border-radius: var(--radius-sm); padding: 12px 14px; border: 0.5px solid var(--border); }
+  .stat-lbl { font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+  .stat-val { font-size: 22px; font-weight: 600; }
+  .stat-hit { color: var(--green); }
+  .stat-miss { color: var(--red); }
+  .stat-neutral { color: var(--text); }
+
+  /* ===== TABLES ===== */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { background: var(--bg2); padding: 8px 10px; text-align: left; font-weight: 600; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--text2); border-bottom: 0.5px solid var(--border2); }
+  td { padding: 7px 10px; border-bottom: 0.5px solid var(--border); font-family: 'SF Mono', 'Fira Code', monospace; font-size: 12px; }
+  tr:last-child td { border-bottom: none; }
+  tr.row-hit td { background: var(--green-bg); }
+  tr.row-miss td { background: var(--red-bg); }
+  tr.row-active td { background: var(--blue-bg); }
+
+  /* ===== TAGS / BADGES ===== */
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 600;
+    font-family: inherit;
+    letter-spacing: .03em;
+  }
+  .tag-hit { background: var(--green-bg); color: var(--green); }
+  .tag-miss { background: var(--red-bg); color: var(--red); }
+  .tag-empty { background: var(--bg3); color: var(--text3); }
+  .tag-valid { background: var(--blue-bg); color: var(--blue); }
+  .tag-dirty { background: var(--amber-bg); color: var(--amber); }
+  .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .badge-blue { background: var(--blue-bg); color: var(--blue); }
+  .badge-green { background: var(--green-bg); color: var(--green); }
+  .badge-red { background: var(--red-bg); color: var(--red); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber); }
+  .badge-purple { background: var(--purple-bg); color: var(--purple); }
+
+  /* ===== LOG ===== */
+  .log { max-height: 220px; overflow-y: auto; border: 0.5px solid var(--border); border-radius: var(--radius-sm); }
+  .log-row { display: flex; gap: 12px; align-items: center; padding: 5px 12px; border-bottom: 0.5px solid var(--border); font-size: 12px; font-family: 'SF Mono', 'Fira Code', monospace; }
+  .log-row:last-child { border-bottom: none; }
+  .log-hit { background: rgba(15,110,86,.05); }
+  .log-miss { background: rgba(153,60,29,.05); }
+  .log-cell { min-width: 55px; color: var(--text2); }
+
+  /* ===== ADDRESS BREAKDOWN ===== */
+  .addr-row { display: flex; gap: 4px; align-items: flex-end; flex-wrap: wrap; margin: 10px 0; }
+  .addr-part { padding: 5px 10px; border-radius: var(--radius-sm); font-family: 'SF Mono', 'Fira Code', monospace; font-size: 13px; font-weight: 600; }
+  .addr-tag-color { background: var(--purple-bg); color: var(--purple); }
+  .addr-idx-color { background: var(--green-bg); color: var(--green); }
+  .addr-off-color { background: var(--amber-bg); color: var(--amber); }
+  .addr-sublbl { font-size: 10px; color: var(--text3); text-align: center; margin-top: 2px; }
+
+  /* ===== CONCEPT BOX ===== */
+  .concept {
+    background: var(--bg2);
+    border-left: 3px solid var(--blue);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text2);
+  }
+  .concept strong { color: var(--blue); font-weight: 600; }
+  .formula {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 14px;
+    font-size: 13px;
+    margin: 8px 0;
+    color: var(--text);
+  }
+
+  /* ===== TWO COLUMN ===== */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* ===== TYPE CARDS (overview) ===== */
+  .type-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .type-card {
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 16px;
+    cursor: pointer;
+    transition: all .2s;
+    background: var(--bg);
+  }
+  .type-card:hover { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-bg); }
+  .type-card.selected { border: 2px solid var(--blue); background: var(--blue-bg); }
+  .type-card h4 { font-size: 14px; font-weight: 600; margin-bottom: 5px; }
+  .type-card p { font-size: 12px; color: var(--text2); line-height: 1.5; }
+
+  /* ===== HIERARCHY ===== */
+  .hier-pyramid { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px; }
+  .hier-level {
+    border-radius: var(--radius-sm);
+    padding: 10px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    transition: all .2s;
+    border: 0.5px solid transparent;
+  }
+  .hier-level span { font-size: 10px; font-weight: 400; opacity: .75; }
+
+  /* ===== SET ASSOC SETS ===== */
+  .set-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .set-lbl { font-size: 11px; color: var(--text2); min-width: 42px; font-family: monospace; }
+  .way-cell {
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 5px 10px;
+    font-size: 11px;
+    font-family: monospace;
+    background: var(--bg2);
+    min-width: 110px;
+    transition: all .2s;
+  }
+  .way-cell.way-valid { border-color: var(--blue); background: var(--blue-bg); }
+
+  /* ===== FA GRID ===== */
+  .fa-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; }
+  .fa-cell {
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 7px 8px;
+    font-size: 11px;
+    font-family: monospace;
+    background: var(--bg2);
+    transition: all .2s;
+  }
+  .fa-cell.fa-valid { border-color: var(--blue); background: var(--blue-bg); }
+
+  /* ===== WRITE POLICY CELLS ===== */
+  .mem-grid { display: flex; gap: 4px; flex-wrap: wrap; }
+  .mem-cell {
+    width: 44px; height: 34px;
+    border: 0.5px solid var(--border2);
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-family: monospace;
+    background: var(--bg2);
+    transition: all .3s;
+    font-weight: 500;
+  }
+  .mem-cell.mc-active { border-color: var(--blue); background: var(--blue-bg); color: var(--blue); }
+  .mem-cell.mc-sync { border-color: var(--green); background: var(--green-bg); color: var(--green); }
+  .mem-cell.mc-dirty { border-color: var(--amber); background: var(--amber-bg); color: var(--amber); }
+  .mem-cell.mc-stale { border-color: var(--red); background: var(--red-bg); color: var(--red); }
+
+  /* ===== AMAT RESULT ===== */
+  .amat-result-box { background: var(--blue-bg); border-radius: var(--radius-sm); padding: 14px 18px; margin-top: 12px; border: 0.5px solid var(--blue); }
+
+  /* ===== ANIMATIONS ===== */
+  @keyframes fadeIn { from { opacity:0; transform: translateY(4px); } to { opacity:1; transform: translateY(0); } }
+  .anim-in { animation: fadeIn .3s ease-out; }
+
+  /* ===== STEP RESULT ===== */
+  .step-result {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 10px 0;
+  }
+  .step-box {
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-family: monospace;
+    border: 0.5px solid var(--border2);
+    background: var(--bg2);
+  }
+
+  /* ===== SCENARIO BUTTONS ===== */
+  .scenario-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+  /* ===== FOOTER NOTE ===== */
+  .footnote { font-size: 11px; color: var(--text3); margin-top: 8px; text-align: center; }
+
+  hr { border: none; border-top: 0.5px solid var(--border); margin: 14px 0; }
+
+  input[type=range] { width: 120px; accent-color: var(--blue); }
+
+  /* print */
+  @media print {
+    .sidebar { display: none; }
+    .app-header { position: static; }
+    .main { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="app-header">
+  <div class="logo">🖥</div>
+  <div>
+    <h1>Cache Memory Simulator</h1>
+    <p>BS Computer Science — Interactive Learning Tool</p>
+  </div>
+  <div class="header-badges">
+    <span class="badge badge-blue">Direct Mapped</span>
+    <span class="badge badge-green">Set Associative</span>
+    <span class="badge badge-amber">Fully Associative</span>
+    <span class="badge badge-purple">Write Policies</span>
+  </div>
+</header>
+
+<div class="app-body">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-label">Getting Started</div>
+  <div class="sidebar-section">
+    <button class="nav-btn active" onclick="switchTab('overview')"><span class="nav-icon">📚</span> Overview</button>
+  </div>
+
+  <div class="sidebar-label">Cache Types</div>
+  <div class="sidebar-section">
+    <button class="nav-btn" onclick="switchTab('directMap')"><span class="nav-icon">🗂</span> Direct Mapped</button>
+    <button class="nav-btn" onclick="switchTab('setAssoc')"><span class="nav-icon">🗃</span> Set Associative</button>
+    <button class="nav-btn" onclick="switchTab('fullAssoc')"><span class="nav-icon">📦</span> Fully Associative</button>
+  </div>
+
+  <div class="sidebar-label">Policies</div>
+  <div class="sidebar-section">
+    <button class="nav-btn" onclick="switchTab('writePolicy')"><span class="nav-icon">✏️</span> Write Policies</button>
+    <button class="nav-btn" onclick="switchTab('replace')"><span class="nav-icon">🔄</span> Replacement Policies</button>
+  </div>
+
+  <div class="sidebar-label">Architecture</div>
+  <div class="sidebar-section">
+    <button class="nav-btn" onclick="switchTab('hierarchy')"><span class="nav-icon">🏛</span> Memory Hierarchy</button>
+    <button class="nav-btn" onclick="switchTab('locality')"><span class="nav-icon">🔍</span> Locality Principles</button>
+  </div>
+
+  <div class="sidebar-label">Analysis</div>
+  <div class="sidebar-section">
+    <button class="nav-btn" onclick="switchTab('amat')"><span class="nav-icon">📊</span> AMAT Calculator</button>
+    <button class="nav-btn" onclick="switchTab('compare')"><span class="nav-icon">⚖️</span> Policy Comparison</button>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+<!-- ============================== OVERVIEW ============================== -->
+<div class="panel active" id="tab-overview">
+  <div class="section-header">
+    <h2>Cache Memory — Complete Overview</h2>
+    <p>A cache is a small, fast memory between the CPU and main memory that stores frequently accessed data to reduce average memory access time.</p>
+  </div>
+
+  <div class="type-grid">
+    <div class="type-card selected" id="tc-dm" onclick="selectType('dm')">
+      <h4>🗂 Direct Mapped</h4>
+      <p>Each memory block maps to exactly one cache line. Simple hardware, but prone to conflict misses.</p>
+      <div style="margin-top:8px"><span class="badge badge-blue">1-way associative</span></div>
+    </div>
+    <div class="type-card" id="tc-sa" onclick="selectType('sa')">
+      <h4>🗃 Set Associative</h4>
+      <p>Memory blocks map to a set. A block can occupy any way within its set. Balances cost and performance.</p>
+      <div style="margin-top:8px"><span class="badge badge-green">2/4/8-way</span></div>
+    </div>
+    <div class="type-card" id="tc-fa" onclick="selectType('fa')">
+      <h4>📦 Fully Associative</h4>
+      <p>Any block can go into any cache line. Maximum flexibility, highest hit rate, most expensive hardware.</p>
+      <div style="margin-top:8px"><span class="badge badge-amber">N-way</span></div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">Address Decomposition</div>
+      <div class="concept"><strong>Tag</strong> — identifies which memory block occupies this cache line<br><strong>Index</strong> — selects the cache set or line<br><strong>Block Offset</strong> — byte position within the block</div>
+      <div style="margin:10px 0">
+        <div style="font-size:11px;color:var(--text2);margin-bottom:6px">Example: 8-bit address · 8 lines · 4-byte blocks</div>
+        <div class="addr-row">
+          <div>
+            <div class="addr-part addr-tag-color">101</div>
+            <div class="addr-sublbl">Tag (3 bits)</div>
+          </div>
+          <div style="font-size:20px;color:var(--text3);padding-bottom:8px">·</div>
+          <div>
+            <div class="addr-part addr-idx-color">010</div>
+            <div class="addr-sublbl">Index (3 bits)</div>
+          </div>
+          <div style="font-size:20px;color:var(--text3);padding-bottom:8px">·</div>
+          <div>
+            <div class="addr-part addr-off-color">11</div>
+            <div class="addr-sublbl">Offset (2 bits)</div>
+          </div>
+        </div>
+      </div>
+      <div class="formula">index_bits  = log₂(number_of_sets)</div>
+      <div class="formula">offset_bits = log₂(block_size_bytes)</div>
+      <div class="formula">tag_bits    = addr_bits − index_bits − offset_bits</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Key Metrics</div>
+      <div class="concept"><strong>Hit Rate</strong> = Hits ÷ Total Accesses</div>
+      <div class="concept"><strong>Miss Rate</strong> = 1 − Hit Rate</div>
+      <div class="concept"><strong>AMAT</strong> (Average Memory Access Time):<br>= Hit Time + Miss Rate × Miss Penalty</div>
+      <div class="formula">AMAT = H_t + (1 − HR) × M_p</div>
+      <hr>
+      <div style="font-size:12px;color:var(--text2);line-height:1.8">
+        <strong style="color:var(--text)">The 3 Cs of Cache Misses</strong><br>
+        <span class="badge badge-red" style="margin-right:4px">Compulsory</span> First access to any block<br>
+        <span class="badge badge-amber" style="margin-right:4px">Capacity</span> Cache too small to hold working set<br>
+        <span class="badge badge-purple" style="margin-right:4px">Conflict</span> Multiple blocks competing for same line
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Cache Size Formula</div>
+    <div class="formula">Cache Size = Number_of_Sets × Ways × Block_Size</div>
+    <div class="formula">Total Cache Bits = Sets × Ways × (Block_Size_bits + Tag_bits + Valid_bit + [Dirty_bit])</div>
+  </div>
+</div>
+
+<!-- ============================== DIRECT MAPPED ============================== -->
+<div class="panel" id="tab-directMap">
+  <div class="section-header">
+    <h2>Direct Mapped Cache</h2>
+    <p>Each memory block maps to exactly one cache line via: <strong>line = (block_number) mod (cache_lines)</strong></p>
+  </div>
+
+  <div class="card">
+    <div class="ctrl-row">
+      <div class="ctrl-group">
+        <label>Cache Lines</label>
+        <select id="dm-lines" onchange="dmInit()">
+          <option value="4">4 lines</option>
+          <option value="8" selected>8 lines</option>
+          <option value="16">16 lines</option>
+          <option value="32">32 lines</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>Block Size</label>
+        <select id="dm-block" onchange="dmInit()">
+          <option value="2">2 bytes</option>
+          <option value="4" selected>4 bytes</option>
+          <option value="8">8 bytes</option>
+          <option value="16">16 bytes</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>Address (decimal)</label>
+        <input type="number" id="dm-addr" value="12" min="0" max="255" style="width:90px">
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button class="btn-primary" onclick="dmAccess()">Access →</button>
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button onclick="dmReset()">Reset</button>
+      </div>
+    </div>
+
+    <div id="dm-breakdown"></div>
+
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-lbl">Total Accesses</div><div class="stat-val stat-neutral" id="dm-acc">0</div></div>
+      <div class="stat-card"><div class="stat-lbl">Cache Hits</div><div class="stat-val stat-hit" id="dm-hits">0</div></div>
+      <div class="stat-card"><div class="stat-lbl">Cache Misses</div><div class="stat-val stat-miss" id="dm-miss">0</div></div>
+      <div class="stat-card">
+        <div class="stat-lbl">Hit Rate</div>
+        <div class="stat-val stat-hit" id="dm-hr">—</div>
+        <div class="bar-wrap"><div class="bar-fill-hit" id="dm-bar" style="height:4px;background:var(--green);border-radius:3px;width:0%;transition:width .4s"></div></div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div>
+        <div class="card-title">Cache State</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Line #</th><th>Valid</th><th>Tag</th><th>Block Data</th><th>Status</th></tr></thead>
+            <tbody id="dm-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <div class="card-title">Access Log</div>
+        <div class="log" id="dm-log">
+          <div class="log-row" style="color:var(--text3);font-size:11px">No accesses yet...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="scenario-btns">
+      <span style="font-size:12px;color:var(--text2);align-self:center">Demos:</span>
+      <button class="btn-sm" onclick="dmSeq([0,32,64,0,32,64,0])">🔁 Thrashing (0,32,64)</button>
+      <button class="btn-sm" onclick="dmSeq([0,4,8,12,16,20,24,28])">📈 Sequential scan</button>
+      <button class="btn-sm" onclick="dmSeq([0,1,2,3,4,5,6,7])">🔀 Spatial locality</button>
+      <button class="btn-sm" onclick="dmSeq([0,4,0,4,0,4,0,4])">⚡ Hot data (0,4)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Why Conflict Misses Happen in Direct Mapped</div>
+    <div class="concept">With 8 lines and 4-byte blocks, addresses 0, 32, 64, 96… all map to <strong>line 0</strong>. If your program alternates between two such addresses, it continuously evicts the other — called <strong>thrashing</strong>. This is the main weakness of direct mapped cache.</div>
+  </div>
+</div>
+
+<!-- ============================== SET ASSOCIATIVE ============================== -->
+<div class="panel" id="tab-setAssoc">
+  <div class="section-header">
+    <h2>Set Associative Cache</h2>
+    <p>Memory maps to a <em>set</em> containing multiple <em>ways</em>. Within a set, any way can hold the block — reducing conflict misses.</p>
+  </div>
+
+  <div class="card">
+    <div class="ctrl-row">
+      <div class="ctrl-group">
+        <label>Sets</label>
+        <select id="sa-sets">
+          <option value="2">2 sets</option>
+          <option value="4" selected>4 sets</option>
+          <option value="8">8 sets</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>Ways (Associativity)</label>
+        <select id="sa-ways">
+          <option value="2" selected>2-way</option>
+          <option value="4">4-way</option>
+          <option value="8">8-way</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>Block Size</label>
+        <select id="sa-block">
+          <option value="2">2 bytes</option>
+          <option value="4" selected>4 bytes</option>
+          <option value="8">8 bytes</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>Replacement</label>
+        <select id="sa-policy">
+          <option value="lru">LRU</option>
+          <option value="fifo">FIFO</option>
+          <option value="lfu">LFU</option>
+          <option value="random">Random</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>Address</label>
+        <input type="number" id="sa-addr" value="0" min="0" max="255" style="width:80px">
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button class="btn-primary" onclick="saAccess()">Access →</button>
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button onclick="saReset()">Reset</button>
+      </div>
+    </div>
+
+    <div id="sa-breakdown"></div>
+
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-lbl">Accesses</div><div class="stat-val stat-neutral" id="sa-acc">0</div></div>
+      <div class="stat-card"><div class="stat-lbl">Hits</div><div class="stat-val stat-hit" id="sa-hits">0</div></div>
+      <div class="stat-card"><div class="stat-lbl">Misses</div><div class="stat-val stat-miss" id="sa-miss">0</div></div>
+      <div class="stat-card"><div class="stat-lbl">Hit Rate</div><div class="stat-val stat-hit" id="sa-hr">—</div></div>
+      <div class="stat-card"><div class="stat-lbl">Evictions</div><div class="stat-val stat-neutral" id="sa-evict">0</div></div>
+    </div>
+
+    <div class="card-title">Cache Sets (All Ways)</div>
+    <div id="sa-sets-view"></div>
+
+    <div style="margin-top:14px">
+      <div class="card-title">Access Log</div>
+      <div class="log" id="sa-log">
+        <div class="log-row" style="color:var(--text3);font-size:11px">No accesses yet...</div>
+      </div>
+    </div>
+
+    <div class="scenario-btns">
+      <span style="font-size:12px;color:var(--text2);align-self:center">Demos:</span>
+      <button class="btn-sm" onclick="saSeq([0,4,8,12,0,4,8,12])">🔁 Compare with DM thrashing</button>
+      <button class="btn-sm" onclick="saSeq([0,4,8,12,16,20,24,28,0,4])">📈 Sequential + repeat</button>
+      <button class="btn-sm" onclick="saSeq([0,1,2,3,4,5,6,7,8,9,10,11])">🔀 Streaming</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== FULLY ASSOCIATIVE ============================== -->
+<div class="panel" id="tab-fullAssoc">
+  <div class="section-header">
+    <h2>Fully Associative Cache</h2>
+    <p>Any block can reside in any cache line. No index field — address splits into tag + offset only. Eliminates conflict misses entirely.</p>
+  </div>
+
+  <div class="card">
+    <div class="ctrl-row">
+      <div class="ctrl-group">
+        <label>Cache Lines</label>
+        <select id="fa-lines">
+          <option value="4">4 lines</option>
+          <option value="8" selected>8 lines</option>
+          <option value="12">12 lines</option>
+          <option value="16">16 lines</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>Block Size</label>
+        <select id="fa-block">
+          <option value="2">2 bytes</option>
+          <option value="4" selected>4 bytes</option>
+          <option value="8">8 bytes</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>Replacement Policy</label>
+        <select id="fa-policy">
+          <option value="lru">LRU (Least Recently Used)</option>
+          <option value="fifo">FIFO (First In First Out)</option>
+          <option value="lfu">LFU (Least Frequently Used)</option>
+          <option value="random">Random</option>
+          <option value="opt">OPT — Bélády's Algorithm</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>Address Sequence (comma-separated)</label>
+        <input type="text" id="fa-seq" value="0,4,8,12,0,4,8,16,0" style="width:240px">
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button class="btn-primary" onclick="faRunSeq()">▶ Run Sequence</button>
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button onclick="faReset()">Reset</button>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-lbl">Accesses</div><div class="stat-val stat-neutral" id="fa-acc">0</div></div>
+      <div class="stat-card"><div class="stat-lbl">Hits</div><div class="stat-val stat-hit" id="fa-hits">0</div></div>
+      <div class="stat-card"><div class="stat-lbl">Misses</div><div class="stat-val stat-miss" id="fa-miss">0</div></div>
+      <div class="stat-card"><div class="stat-lbl">Hit Rate</div><div class="stat-val stat-hit" id="fa-hr">—</div></div>
+      <div class="stat-card"><div class="stat-lbl">Evictions</div><div class="stat-val stat-neutral" id="fa-evict">0</div></div>
+    </div>
+
+    <div class="two-col">
+      <div>
+        <div class="card-title">Cache State</div>
+        <div class="fa-grid" id="fa-grid"></div>
+      </div>
+      <div>
+        <div class="card-title">Access Log</div>
+        <div class="log" id="fa-log">
+          <div class="log-row" style="color:var(--text3);font-size:11px">Run a sequence first...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="scenario-btns">
+      <span style="font-size:12px;color:var(--text2);align-self:center">Presets:</span>
+      <button class="btn-sm" onclick="document.getElementById('fa-seq').value='0,4,8,12,0,4,8,12';faRunSeq()">4-line cyclic</button>
+      <button class="btn-sm" onclick="document.getElementById('fa-seq').value='0,4,0,8,0,4,0,12,0,4';faRunSeq()">Temporal locality</button>
+      <button class="btn-sm" onclick="document.getElementById('fa-seq').value='0,4,8,12,16,20,24,28,32,36,40';faRunSeq()">Capacity miss</button>
+      <button class="btn-sm" onclick="document.getElementById('fa-seq').value='0,4,8,0,4,8,12,0,4,8';faRunSeq()">Working set test</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Bélády's OPT Algorithm</div>
+    <div class="concept">The <strong>OPT (optimal)</strong> policy evicts whichever block will be used furthest in the future. It's impossible to implement in real hardware (requires future knowledge) but serves as the theoretical upper bound on hit rate. Use it to measure how close real policies get to optimal.</div>
+  </div>
+</div>
+
+<!-- ============================== WRITE POLICIES ============================== -->
+<div class="panel" id="tab-writePolicy">
+  <div class="section-header">
+    <h2>Write Policies</h2>
+    <p>When the CPU writes, the cache must decide when to propagate changes to main memory.</p>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">Write-Through</div>
+      <div class="concept"><strong>Rule:</strong> Every write goes simultaneously to <em>both</em> the cache and main memory.</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.8;margin-bottom:10px">
+        ✅ Memory always consistent with cache<br>
+        ✅ Simple — no dirty bits needed<br>
+        ✅ Easy crash recovery<br>
+        ❌ High memory bus bandwidth usage<br>
+        ❌ Every write goes to slow memory
+      </div>
+      <div style="margin-bottom:10px">
+        <div style="font-size:11px;font-weight:500;color:var(--text2);margin-bottom:6px">CACHE</div>
+        <div class="mem-grid" id="wt-cache-view"></div>
+        <div style="font-size:11px;font-weight:500;color:var(--text2);margin:10px 0 6px">MAIN MEMORY (always in sync)</div>
+        <div class="mem-grid" id="wt-mem-view"></div>
+      </div>
+      <div class="ctrl-row">
+        <div class="ctrl-group"><label>Address</label><input type="number" id="wt-addr" value="4" min="0" max="31" style="width:70px"></div>
+        <div class="ctrl-group"><label>Value</label><input type="number" id="wt-val" value="99" style="width:70px"></div>
+        <div class="ctrl-group"><label>&nbsp;</label><button class="btn-primary" onclick="wtWrite()">Write</button></div>
+        <div class="ctrl-group"><label>&nbsp;</label><button onclick="wtReset()">Reset</button></div>
+      </div>
+      <div class="log" id="wt-log" style="margin-top:8px">
+        <div class="log-row" style="color:var(--text3);font-size:11px">No writes yet...</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Write-Back (Copy-Back)</div>
+      <div class="concept"><strong>Rule:</strong> Write only to cache. Mark the line as <span class="tag tag-dirty">dirty</span>. Write to memory only on eviction.</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.8;margin-bottom:10px">
+        ✅ Much fewer writes to main memory<br>
+        ✅ Faster — CPU write latency = cache speed<br>
+        ✅ Multiple writes coalesce into one memory write<br>
+        ❌ Memory may be stale<br>
+        ❌ Eviction is expensive (must flush dirty line)
+      </div>
+      <div style="margin-bottom:10px">
+        <div style="font-size:11px;font-weight:500;color:var(--text2);margin-bottom:6px">CACHE (dirty lines highlighted)</div>
+        <div class="mem-grid" id="wb-cache-view"></div>
+        <div style="font-size:11px;font-weight:500;color:var(--text2);margin:10px 0 6px">MAIN MEMORY (may be stale)</div>
+        <div class="mem-grid" id="wb-mem-view"></div>
+      </div>
+      <div class="ctrl-row">
+        <div class="ctrl-group"><label>Address</label><input type="number" id="wb-addr" value="4" min="0" max="31" style="width:70px"></div>
+        <div class="ctrl-group"><label>Value</label><input type="number" id="wb-val" value="42" style="width:70px"></div>
+        <div class="ctrl-group"><label>&nbsp;</label><button class="btn-primary" onclick="wbWrite()">Write</button></div>
+        <div class="ctrl-group"><label>&nbsp;</label><button onclick="wbReset()">Reset</button></div>
+      </div>
+      <div class="log" id="wb-log" style="margin-top:8px">
+        <div class="log-row" style="color:var(--text3);font-size:11px">No writes yet...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Write Miss Strategies</div>
+    <div class="two-col">
+      <div class="concept"><strong>Write-Allocate (Fetch on Write):</strong> On a write miss, load the block into cache, then write. Pairs with Write-Back. Exploits spatial locality — nearby writes also benefit.</div>
+      <div class="concept"><strong>No-Write-Allocate (Write Around):</strong> On a write miss, write directly to memory. Block is NOT cached. Pairs with Write-Through. Better for streaming writes.</div>
+    </div>
+    <hr>
+    <div style="font-size:12px;color:var(--text2)">
+      Typical combinations: <span class="badge badge-blue" style="margin:0 4px">Write-Back + Write-Allocate</span> and <span class="badge badge-green" style="margin:0 4px">Write-Through + No-Write-Allocate</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== REPLACEMENT POLICIES ============================== -->
+<div class="panel" id="tab-replace">
+  <div class="section-header">
+    <h2>Replacement Policies</h2>
+    <p>When a cache miss occurs and the target set is full, a replacement policy decides which line to evict.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Policy Simulator — Compare Side-by-Side</div>
+    <div class="ctrl-row">
+      <div class="ctrl-group">
+        <label>Cache Lines</label>
+        <select id="rp-lines">
+          <option value="3">3 lines</option>
+          <option value="4" selected>4 lines</option>
+          <option value="6">6 lines</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>Address Sequence</label>
+        <input type="text" id="rp-seq" value="1,2,3,4,1,2,5,1,2,3,4,5" style="width:240px">
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button class="btn-primary" onclick="rpRun()">▶ Simulate All Policies</button>
+      </div>
+    </div>
+    <div id="rp-results"></div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">LRU — Least Recently Used</div>
+      <div class="concept"><strong>Principle:</strong> Evict the block that was last used the longest time ago. Based on temporal locality.</div>
+      <div class="concept"><strong>Implementation:</strong> Requires tracking access order — typically a counter or linked list. For N-way sets: N log₂(N) bits.</div>
+      <div class="concept"><strong>Best for:</strong> General workloads with temporal locality. Most common in real CPUs.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">FIFO — First In First Out</div>
+      <div class="concept"><strong>Principle:</strong> Evict the block that has been in the cache the longest, regardless of how recently it was used.</div>
+      <div class="concept"><strong>Implementation:</strong> Simple queue. Only needs a pointer to the oldest entry.</div>
+      <div class="concept"><strong>Weakness:</strong> Bélády's anomaly — adding more cache lines can increase misses with FIFO!</div>
+    </div>
+    <div class="card">
+      <div class="card-title">LFU — Least Frequently Used</div>
+      <div class="concept"><strong>Principle:</strong> Evict the block with the lowest access count. Rewards hot data.</div>
+      <div class="concept"><strong>Implementation:</strong> Requires frequency counters per line. More expensive than LRU.</div>
+      <div class="concept"><strong>Weakness:</strong> Historical frequency may not predict future use. Old popular data can pollute the cache.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Random Replacement</div>
+      <div class="concept"><strong>Principle:</strong> Pick a random line to evict. Simple, zero overhead.</div>
+      <div class="concept"><strong>Surprisingly effective</strong> in practice — avoids worst-case LRU behavior and performs comparably on many workloads.</div>
+      <div class="concept"><strong>Used in:</strong> ARM processors often use pseudo-random replacement (RRIP variants).</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== MEMORY HIERARCHY ============================== -->
+<div class="panel" id="tab-hierarchy">
+  <div class="section-header">
+    <h2>Memory Hierarchy</h2>
+    <p>Modern CPUs use multiple cache levels, each trading size for speed. Data moves up the hierarchy on a miss.</p>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">Pyramid Visualization</div>
+      <div class="hier-pyramid" id="hier-pyramid">
+        <div class="hier-level" style="width:140px;background:var(--purple-bg);border-color:var(--purple);color:var(--purple)">CPU Registers<span>&lt;1 KB · 0 cycles</span></div>
+        <div style="width:2px;height:5px;background:var(--border2);margin:0 auto"></div>
+        <div class="hier-level" style="width:210px;background:var(--green-bg);border-color:var(--green);color:var(--green)">L1 Cache<span>32–64 KB · 4 cycles</span></div>
+        <div style="width:2px;height:5px;background:var(--border2);margin:0 auto"></div>
+        <div class="hier-level" style="width:280px;background:var(--blue-bg);border-color:var(--blue);color:var(--blue)">L2 Cache<span>256 KB–1 MB · 12 cycles</span></div>
+        <div style="width:2px;height:5px;background:var(--border2);margin:0 auto"></div>
+        <div class="hier-level" style="width:350px;background:var(--amber-bg);border-color:var(--amber);color:var(--amber)">L3 Cache (LLC)<span>4–64 MB · 40 cycles</span></div>
+        <div style="width:2px;height:5px;background:var(--border2);margin:0 auto"></div>
+        <div class="hier-level" style="width:420px;background:var(--red-bg);border-color:var(--red);color:var(--red)">Main Memory (DRAM)<span>4–64 GB · 200 cycles</span></div>
+        <div style="width:2px;height:5px;background:var(--border2);margin:0 auto"></div>
+        <div class="hier-level" style="width:490px;background:var(--bg3);border-color:var(--border2);color:var(--text2)">SSD / NVMe<span>TB · ~50 µs</span></div>
+        <div style="width:2px;height:5px;background:var(--border2);margin:0 auto"></div>
+        <div class="hier-level" style="width:540px;background:var(--bg3);border-color:var(--border2);color:var(--text3)">Hard Disk (HDD)<span>TB · ~5 ms</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Level Properties</div>
+      <table>
+        <thead><tr><th>Level</th><th>Typical Size</th><th>Latency</th><th>Technology</th></tr></thead>
+        <tbody>
+          <tr><td><span class="badge badge-purple">Registers</span></td><td>&lt; 1 KB</td><td>0 cycles</td><td>Flip-flops</td></tr>
+          <tr><td><span class="badge badge-green">L1 Cache</span></td><td>32–64 KB</td><td>4 cycles</td><td>SRAM</td></tr>
+          <tr><td><span class="badge badge-green">L2 Cache</span></td><td>256 KB–1 MB</td><td>12 cycles</td><td>SRAM</td></tr>
+          <tr><td><span class="badge badge-blue">L3 Cache</span></td><td>4–64 MB</td><td>40 cycles</td><td>SRAM (shared)</td></tr>
+          <tr><td><span class="badge badge-amber">DRAM</span></td><td>4–64 GB</td><td>~200 cycles</td><td>DRAM</td></tr>
+          <tr><td><span class="badge badge-red">SSD</span></td><td>128 GB–4 TB</td><td>50 µs</td><td>NAND Flash</td></tr>
+          <tr><td><span class="badge badge-red">HDD</span></td><td>1–20 TB</td><td>5–10 ms</td><td>Magnetic</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Hierarchy Access Simulation</div>
+    <div class="ctrl-row">
+      <div class="ctrl-group">
+        <label>Address</label>
+        <input type="number" id="hs-addr" value="42" min="0" max="255" style="width:80px">
+      </div>
+      <div class="ctrl-group">
+        <label>L1 Hit Probability</label>
+        <input type="range" id="hs-l1" min="0" max="100" value="70" oninput="document.getElementById('hs-l1v').textContent=this.value+'%'">
+        <span id="hs-l1v">70%</span>
+      </div>
+      <div class="ctrl-group">
+        <label>L2 Hit Probability (given L1 miss)</label>
+        <input type="range" id="hs-l2" min="0" max="100" value="80" oninput="document.getElementById('hs-l2v').textContent=this.value+'%'">
+        <span id="hs-l2v">80%</span>
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button class="btn-primary" onclick="hsAccess()">Access Memory →</button>
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button onclick="hsReset()">Reset Stats</button>
+      </div>
+    </div>
+
+    <div id="hs-steps" style="min-height:44px;margin-bottom:12px"></div>
+
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-lbl">L1 Hits</div><div class="stat-val stat-hit" id="hs-l1h">0</div></div>
+      <div class="stat-card"><div class="stat-lbl">L2 Hits</div><div class="stat-val stat-hit" id="hs-l2h">0</div></div>
+      <div class="stat-card"><div class="stat-lbl">L3 Hits</div><div class="stat-val stat-hit" id="hs-l3h">0</div></div>
+      <div class="stat-card"><div class="stat-lbl">DRAM Hits</div><div class="stat-val stat-miss" id="hs-dh">0</div></div>
+      <div class="stat-card"><div class="stat-lbl">Avg Latency</div><div class="stat-val stat-neutral" id="hs-lat">—</div></div>
+    </div>
+
+    <div class="card-title">Access History</div>
+    <div class="log" id="hs-log">
+      <div class="log-row" style="color:var(--text3);font-size:11px">No accesses yet...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== LOCALITY ============================== -->
+<div class="panel" id="tab-locality">
+  <div class="section-header">
+    <h2>Locality Principles</h2>
+    <p>Cache effectiveness depends entirely on the program's memory access patterns exhibiting locality.</p>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">Temporal Locality</div>
+      <div class="concept"><strong>Definition:</strong> If a memory location is accessed, it is likely to be accessed again in the near future.</div>
+      <div class="concept"><strong>Examples:</strong> Loop variables, function call counts, frequently used constants, hot code paths.</div>
+      <div class="concept"><strong>Cache exploit:</strong> Keep recently accessed blocks — LRU and LFU policies capitalize on this.</div>
+      <div class="formula">for (int i = 0; i &lt; 1000; i++)<br>&nbsp;&nbsp;sum += arr[i];  // 'sum' has temporal locality</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Spatial Locality</div>
+      <div class="concept"><strong>Definition:</strong> If a memory location is accessed, nearby addresses are also likely to be accessed soon.</div>
+      <div class="concept"><strong>Examples:</strong> Array traversal, sequential code execution, struct field access.</div>
+      <div class="concept"><strong>Cache exploit:</strong> Load entire blocks (not just single words) — prefetches nearby data automatically.</div>
+      <div class="formula">for (int i = 0; i &lt; N; i++)<br>&nbsp;&nbsp;sum += arr[i];  // arr[i+1] likely in same block</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Working Set</div>
+    <div class="concept">The <strong>working set</strong> of a program at time T is the set of pages/blocks actively used in the recent window [T-Δ, T]. If the working set fits in cache, the hit rate is high. When the working set exceeds cache size, capacity misses dominate.</div>
+    <div class="formula">W(t, Δ) = set of distinct pages referenced in window (t−Δ, t]</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Locality Visualizer</div>
+    <div class="concept">Access patterns below show how different code structures affect cache performance.</div>
+    <div id="locality-vis" style="margin-top:10px"></div>
+    <div class="scenario-btns">
+      <button class="btn-sm" onclick="localityDemo('sequential')">📈 Row-major (good)</button>
+      <button class="btn-sm" onclick="localityDemo('column')">📉 Column-major (bad)</button>
+      <button class="btn-sm" onclick="localityDemo('random')">🎲 Random access</button>
+      <button class="btn-sm" onclick="localityDemo('hotspot')">🔥 Hot spot loop</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== AMAT CALCULATOR ============================== -->
+<div class="panel" id="tab-amat">
+  <div class="section-header">
+    <h2>AMAT Calculator</h2>
+    <p>Average Memory Access Time — the key metric for evaluating cache hierarchy performance.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Formula</div>
+    <div class="formula">AMAT = L1_Hit_Time + L1_Miss_Rate × (L2_Hit_Time + L2_Miss_Rate × (L3_Hit_Time + L3_Miss_Rate × DRAM_Penalty))</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Two-Level AMAT</div>
+    <div class="ctrl-row">
+      <div class="ctrl-group"><label>L1 Hit Time (cycles)</label><input type="number" id="a2-h1" value="4" min="1" max="20" style="width:80px" oninput="calcAMAT2()"></div>
+      <div class="ctrl-group"><label>L1 Local Miss Rate (%)</label><input type="number" id="a2-m1" value="10" min="0" max="100" style="width:80px" oninput="calcAMAT2()"></div>
+      <div class="ctrl-group"><label>L2 Hit Time (cycles)</label><input type="number" id="a2-h2" value="12" min="1" max="100" style="width:80px" oninput="calcAMAT2()"></div>
+      <div class="ctrl-group"><label>L2 Local Miss Rate (%)</label><input type="number" id="a2-m2" value="5" min="0" max="100" style="width:80px" oninput="calcAMAT2()"></div>
+      <div class="ctrl-group"><label>DRAM Penalty (cycles)</label><input type="number" id="a2-mp" value="200" min="10" max="1000" style="width:80px" oninput="calcAMAT2()"></div>
+    </div>
+    <div id="amat2-result"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Three-Level AMAT</div>
+    <div class="ctrl-row">
+      <div class="ctrl-group"><label>L1 Hit Time</label><input type="number" id="a3-h1" value="4" min="1" oninput="calcAMAT3()" style="width:75px"></div>
+      <div class="ctrl-group"><label>L1 Miss Rate %</label><input type="number" id="a3-m1" value="8" min="0" max="100" oninput="calcAMAT3()" style="width:75px"></div>
+      <div class="ctrl-group"><label>L2 Hit Time</label><input type="number" id="a3-h2" value="12" min="1" oninput="calcAMAT3()" style="width:75px"></div>
+      <div class="ctrl-group"><label>L2 Miss Rate %</label><input type="number" id="a3-m2" value="10" min="0" max="100" oninput="calcAMAT3()" style="width:75px"></div>
+      <div class="ctrl-group"><label>L3 Hit Time</label><input type="number" id="a3-h3" value="40" min="1" oninput="calcAMAT3()" style="width:75px"></div>
+      <div class="ctrl-group"><label>L3 Miss Rate %</label><input type="number" id="a3-m3" value="20" min="0" max="100" oninput="calcAMAT3()" style="width:75px"></div>
+      <div class="ctrl-group"><label>DRAM Penalty</label><input type="number" id="a3-mp" value="200" min="10" oninput="calcAMAT3()" style="width:75px"></div>
+    </div>
+    <div id="amat3-result"></div>
+  </div>
+</div>
+
+<!-- ============================== POLICY COMPARISON ============================== -->
+<div class="panel" id="tab-compare">
+  <div class="section-header">
+    <h2>Policy Comparison</h2>
+    <p>Run the same workload through all replacement policies simultaneously and compare hit rates.</p>
+  </div>
+
+  <div class="card">
+    <div class="ctrl-row">
+      <div class="ctrl-group">
+        <label>Cache Lines</label>
+        <select id="cmp-lines">
+          <option value="3">3 lines</option>
+          <option value="4" selected>4 lines</option>
+          <option value="6">6 lines</option>
+          <option value="8">8 lines</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>Address Sequence</label>
+        <input type="text" id="cmp-seq" value="1,2,3,4,1,2,5,1,2,3,4,5" style="width:260px">
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button class="btn-primary" onclick="cmpRun()">▶ Compare All Policies</button>
+      </div>
+    </div>
+
+    <div class="scenario-btns">
+      <span style="font-size:12px;color:var(--text2);align-self:center">Presets:</span>
+      <button class="btn-sm" onclick="cmpPreset('1,2,3,4,1,2,5,1,2,3,4,5')">Classic FIFO anomaly test</button>
+      <button class="btn-sm" onclick="cmpPreset('0,1,2,3,0,1,2,3,0,1')">Cyclic 4-pattern</button>
+      <button class="btn-sm" onclick="cmpPreset('1,2,3,1,2,4,1,2,3,1,2,4')">Interleaved hot blocks</button>
+      <button class="btn-sm" onclick="cmpPreset('1,1,2,2,3,3,4,4,5,5,1,1')">Grouped access</button>
+    </div>
+
+    <div id="cmp-results" style="margin-top:14px"></div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+// ========== UTILS ==========
+function hex(n,w){return '0x'+n.toString(16).toUpperCase().padStart(w||2,'0');}
+function bin(n,w){return n.toString(2).padStart(w||8,'0');}
+
+function switchTab(id) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  var map = {overview:0,directMap:1,setAssoc:2,fullAssoc:3,writePolicy:4,replace:5,hierarchy:6,locality:7,amat:8,compare:9};
+  var btns = document.querySelectorAll('.nav-btn');
+  if(map[id]!==undefined) btns[map[id]].classList.add('active');
+  if(id==='directMap') dmInit();
+  if(id==='setAssoc') saInit();
+  if(id==='fullAssoc') faInit();
+  if(id==='writePolicy') {wtInit();wbInit();}
+  if(id==='amat') {calcAMAT2();calcAMAT3();}
+}
+
+function selectType(t) {
+  ['dm','sa','fa'].forEach(x=>document.getElementById('tc-'+x).classList.remove('selected'));
+  document.getElementById('tc-'+t).classList.add('selected');
+  switchTab({dm:'directMap',sa:'setAssoc',fa:'fullAssoc'}[t]);
+}
+
+function addLog(logId, addr, result, extra) {
+  var el = document.getElementById(logId);
+  el.querySelectorAll('[style*="color:var(--text3)"]').forEach(r=>r.remove());
+  var row = document.createElement('div');
+  row.className = 'log-row '+(result==='HIT'?'log-hit':'log-miss');
+  row.innerHTML = '<span class="log-cell">'+hex(addr)+'</span><span class="tag '+(result==='HIT'?'tag-hit':'tag-miss')+'">'+result+'</span>'+(extra?'<span style="font-size:11px;color:var(--text2)">'+extra+'</span>':'');
+  el.insertBefore(row, el.firstChild);
+  var all=el.querySelectorAll('.log-row');
+  if(all.length>40) all[all.length-1].remove();
+}
+
+function showBreakdown(addr, lines, block, containerId) {
+  var ob=Math.log2(block)|0, ib=Math.log2(lines)|0, tb=8-ob-ib;
+  var a=addr&0xFF, b=bin(a,8);
+  var tag=a>>(ob+ib), idx=(a>>ob)&(lines-1), off=a&(block-1);
+  var html='<div class="addr-row">';
+  if(tb>0) html+='<div><div class="addr-part addr-tag-color">'+b.substring(0,tb)+'</div><div class="addr-sublbl">Tag = '+tag+'</div></div><div style="font-size:18px;color:var(--text3);padding-bottom:10px">·</div>';
+  if(ib>0) html+='<div><div class="addr-part addr-idx-color">'+b.substring(tb,tb+ib)+'</div><div class="addr-sublbl">Index = '+idx+'</div></div><div style="font-size:18px;color:var(--text3);padding-bottom:10px">·</div>';
+  html+='<div><div class="addr-part addr-off-color">'+b.substring(tb+ib)+'</div><div class="addr-sublbl">Offset = '+off+'</div></div>';
+  html+='<div style="font-size:12px;color:var(--text2);padding-bottom:10px;margin-left:4px">→ '+hex(a)+' ('+addr+')</div></div>';
+  document.getElementById(containerId).innerHTML=html;
+  return {tag,idx,off};
+}
+
+// ========== DIRECT MAPPED ==========
+var dm={lines:8,block:4,cache:[],acc:0,hits:0,miss:0,lastLine:-1};
+
+function dmInit(){
+  dm.lines=parseInt(document.getElementById('dm-lines').value);
+  dm.block=parseInt(document.getElementById('dm-block').value);
+  dm.cache=[];
+  for(var i=0;i<dm.lines;i++) dm.cache.push({valid:false,tag:-1,data:null});
+  dm.acc=dm.hits=dm.miss=0; dm.lastLine=-1;
+  dmRender(); dmUpdateStats();
+  document.getElementById('dm-log').innerHTML='<div class="log-row" style="color:var(--text3);font-size:11px">No accesses yet...</div>';
+  document.getElementById('dm-breakdown').innerHTML='';
+}
+
+function dmGetInfo(addr){
+  var ob=Math.log2(dm.block)|0,ib=Math.log2(dm.lines)|0;
+  return {line:(addr>>ob)&(dm.lines-1), tag:addr>>(ob+ib), off:addr&(dm.block-1)};
+}
+
+function dmAccess(){
+  var addr=parseInt(document.getElementById('dm-addr').value)||0;
+  showBreakdown(addr,dm.lines,dm.block,'dm-breakdown');
+  var info=dmGetInfo(addr);
+  dm.acc++;
+  var hit=dm.cache[info.line].valid && dm.cache[info.line].tag===info.tag;
+  if(hit) dm.hits++; else dm.miss++;
+  if(!hit) dm.cache[info.line]={valid:true,tag:info.tag,data:'['+addr+'..'+(addr+dm.block-1)+']'};
+  dm.lastLine=info.line;
+  dmRender(); dmUpdateStats();
+  addLog('dm-log',addr,hit?'HIT':'MISS','line '+info.line+' · tag '+info.tag);
+}
+
+function dmUpdateStats(){
+  document.getElementById('dm-acc').textContent=dm.acc;
+  document.getElementById('dm-hits').textContent=dm.hits;
+  document.getElementById('dm-miss').textContent=dm.miss;
+  var hr=dm.acc>0?(dm.hits/dm.acc*100).toFixed(1)+'%':'—';
+  document.getElementById('dm-hr').textContent=hr;
+  var barPct=dm.acc>0?(dm.hits/dm.acc*100):0;
+  document.getElementById('dm-bar').style.width=barPct+'%';
+}
+
+function dmRender(){
+  var tb=document.getElementById('dm-tbody'); tb.innerHTML='';
+  for(var i=0;i<dm.lines;i++){
+    var c=dm.cache[i], tr=document.createElement('tr');
+    if(i===dm.lastLine) tr.className='row-active';
+    tr.innerHTML='<td>'+i+'</td><td><span class="tag '+(c.valid?'tag-valid':'tag-empty')+'">'+(c.valid?'1':'0')+'</span></td><td>'+(c.valid?c.tag:'—')+'</td><td style="color:var(--text2)">'+(c.valid?c.data:'empty')+'</td><td>'+(i===dm.lastLine?'← last':'')+'</td>';
+    tb.appendChild(tr);
+  }
+}
+
+function dmReset(){dmInit();}
+function dmSeq(seq){
+  dmReset(); var i=0;
+  function step(){if(i>=seq.length)return; document.getElementById('dm-addr').value=seq[i++]; dmAccess(); if(i<seq.length) setTimeout(step,280);}
+  step();
+}
+
+// ========== SET ASSOCIATIVE ==========
+var sa={sets:4,ways:2,block:4,policy:'lru',cache:[],acc:0,hits:0,miss:0,evict:0,time:0};
+
+function saInit(){
+  sa.sets=parseInt(document.getElementById('sa-sets').value);
+  sa.ways=parseInt(document.getElementById('sa-ways').value);
+  sa.block=parseInt(document.getElementById('sa-block').value);
+  sa.policy=document.getElementById('sa-policy').value;
+  sa.cache=[];
+  for(var i=0;i<sa.sets;i++){sa.cache.push([]); for(var j=0;j<sa.ways;j++) sa.cache[i].push({valid:false,tag:-1,data:null,lru:0,freq:0,fo:0});}
+  sa.acc=sa.hits=sa.miss=sa.evict=sa.time=0;
+  saRender(); saUpdateStats();
+  document.getElementById('sa-log').innerHTML='<div class="log-row" style="color:var(--text3);font-size:11px">No accesses yet...</div>';
+  document.getElementById('sa-breakdown').innerHTML='';
+}
+
+function saGetInfo(addr){
+  var ob=Math.log2(sa.block)|0,ib=Math.log2(sa.sets)|0;
+  return {set:(addr>>ob)&(sa.sets-1), tag:addr>>(ob+ib)};
+}
+
+function saAccess(){
+  sa.sets=parseInt(document.getElementById('sa-sets').value);
+  sa.ways=parseInt(document.getElementById('sa-ways').value);
+  sa.block=parseInt(document.getElementById('sa-block').value);
+  sa.policy=document.getElementById('sa-policy').value;
+  var addr=parseInt(document.getElementById('sa-addr').value)||0;
+  showBreakdown(addr,sa.sets,sa.block,'sa-breakdown');
+  var info=saGetInfo(addr);
+  sa.time++; sa.acc++;
+  var set=sa.cache[info.set], hw=-1;
+  for(var w=0;w<set.length;w++) if(set[w].valid&&set[w].tag===info.tag){hw=w;break;}
+  var result, evNote='';
+  if(hw>=0){result='HIT';sa.hits++;set[hw].lru=sa.time;set[hw].freq++;}
+  else{
+    result='MISS';sa.miss++;
+    var fw=set.findIndex(w=>!w.valid), tw;
+    if(fw>=0){tw=fw;}
+    else{
+      sa.evict++;
+      if(sa.policy==='lru') tw=set.reduce((a,b,i)=>set[i].lru<set[a].lru?i:a,0);
+      else if(sa.policy==='fifo') tw=set.reduce((a,b,i)=>set[i].fo<set[a].fo?i:a,0);
+      else if(sa.policy==='lfu') tw=set.reduce((a,b,i)=>set[i].freq<set[a].freq?i:a,0);
+      else tw=Math.floor(Math.random()*set.length);
+      evNote='evict tag '+set[tw].tag;
+    }
+    set[tw]={valid:true,tag:info.tag,data:'['+addr+'..'+(addr+sa.block-1)+']',lru:sa.time,freq:1,fo:sa.time};
+  }
+  saRender(); saUpdateStats();
+  addLog('sa-log',addr,result,'set '+info.set+' tag '+info.tag+(evNote?' · '+evNote:''));
+}
+
+function saUpdateStats(){
+  document.getElementById('sa-acc').textContent=sa.acc;
+  document.getElementById('sa-hits').textContent=sa.hits;
+  document.getElementById('sa-miss').textContent=sa.miss;
+  document.getElementById('sa-hr').textContent=sa.acc>0?(sa.hits/sa.acc*100).toFixed(1)+'%':'—';
+  document.getElementById('sa-evict').textContent=sa.evict;
+}
+
+function saRender(){
+  var v=document.getElementById('sa-sets-view'); v.innerHTML='';
+  for(var i=0;i<sa.sets;i++){
+    var row=document.createElement('div'); row.className='set-row';
+    var lbl=document.createElement('span'); lbl.className='set-lbl'; lbl.textContent='Set '+i; row.appendChild(lbl);
+    for(var w=0;w<sa.cache[i].length;w++){
+      var line=sa.cache[i][w], cell=document.createElement('div');
+      cell.className='way-cell'+(line.valid?' way-valid':'');
+      cell.innerHTML=line.valid?'<span class="tag tag-valid" style="margin-right:4px">W'+w+'</span>tag:'+line.tag+'<br><span style="color:var(--text2);font-size:10px">'+line.data+'</span>':'<span class="tag tag-empty">W'+w+' — empty</span>';
+      row.appendChild(cell);
+    }
+    v.appendChild(row);
+  }
+}
+
+function saReset(){saInit();}
+function saSeq(seq){
+  saReset(); var i=0;
+  function step(){if(i>=seq.length)return; document.getElementById('sa-addr').value=seq[i++]; saAccess(); if(i<seq.length) setTimeout(step,220);}
+  step();
+}
+
+// ========== FULLY ASSOCIATIVE ==========
+var fa={lines:8,block:4,policy:'lru',cache:[],acc:0,hits:0,miss:0,evict:0,time:0};
+
+function faInit(){
+  fa.lines=parseInt(document.getElementById('fa-lines').value);
+  fa.block=parseInt(document.getElementById('fa-block').value);
+  fa.policy=document.getElementById('fa-policy').value;
+  fa.cache=[]; fa.acc=fa.hits=fa.miss=fa.evict=fa.time=0;
+  for(var i=0;i<fa.lines;i++) fa.cache.push({valid:false,tag:-1,data:null,lru:0,freq:0,fo:0});
+  faRender(); faUpdateStats();
+  document.getElementById('fa-log').innerHTML='<div class="log-row" style="color:var(--text3);font-size:11px">Run a sequence first...</div>';
+}
+
+function faAccessOne(addr, futureAddrs){
+  fa.lines=parseInt(document.getElementById('fa-lines').value);
+  fa.block=parseInt(document.getElementById('fa-block').value);
+  fa.policy=document.getElementById('fa-policy').value;
+  var ob=Math.log2(fa.block)|0, tag=addr>>ob;
+  fa.time++; fa.acc++;
+  var hi=fa.cache.findIndex(c=>c.valid&&c.tag===tag);
+  var result, evNote='';
+  if(hi>=0){result='HIT';fa.hits++;fa.cache[hi].lru=fa.time;fa.cache[hi].freq++;}
+  else{
+    result='MISS';fa.miss++;
+    var fi=fa.cache.findIndex(c=>!c.valid), ti;
+    if(fi>=0){ti=fi;}
+    else{
+      fa.evict++;
+      if(fa.policy==='lru') ti=fa.cache.reduce((a,b,i)=>fa.cache[i].lru<fa.cache[a].lru?i:a,0);
+      else if(fa.policy==='fifo') ti=fa.cache.reduce((a,b,i)=>fa.cache[i].fo<fa.cache[a].fo?i:a,0);
+      else if(fa.policy==='lfu') ti=fa.cache.reduce((a,b,i)=>fa.cache[i].freq<fa.cache[a].freq?i:a,0);
+      else if(fa.policy==='opt'){
+        var mx=-1;
+        fa.cache.forEach(function(c,ci){
+          var ob2=Math.log2(fa.block)|0;
+          var ni=futureAddrs.findIndex(function(r){return (r>>ob2)===c.tag;});
+          var d=ni===-1?99999:ni;
+          if(d>mx){mx=d;ti=ci;}
+        });
+      }
+      else ti=Math.floor(Math.random()*fa.cache.length);
+      evNote='evict tag '+fa.cache[ti].tag;
+      fa.cache[ti]={valid:true,tag:tag,data:'['+addr+'..'+(addr+fa.block-1)+']',lru:fa.time,freq:1,fo:fa.time};
+    }
+    if(fi>=0) fa.cache[fi]={valid:true,tag:tag,data:'['+addr+'..'+(addr+fa.block-1)+']',lru:fa.time,freq:1,fo:fa.time};
+  }
+  return {result,evNote};
+}
+
+function faRunSeq(){
+  faInit();
+  var raw=document.getElementById('fa-seq').value;
+  var addrs=raw.split(',').map(s=>parseInt(s.trim())).filter(n=>!isNaN(n));
+  var i=0;
+  function step(){
+    if(i>=addrs.length)return;
+    var r=faAccessOne(addrs[i], addrs.slice(i+1));
+    addLog('fa-log',addrs[i],r.result,r.evNote);
+    faRender(); faUpdateStats();
+    i++; if(i<addrs.length) setTimeout(step,180);
+  }
+  step();
+}
+
+function faUpdateStats(){
+  document.getElementById('fa-acc').textContent=fa.acc;
+  document.getElementById('fa-hits').textContent=fa.hits;
+  document.getElementById('fa-miss').textContent=fa.miss;
+  document.getElementById('fa-hr').textContent=fa.acc>0?(fa.hits/fa.acc*100).toFixed(1)+'%':'—';
+  document.getElementById('fa-evict').textContent=fa.evict;
+}
+
+function faRender(){
+  var v=document.getElementById('fa-grid'); v.innerHTML='';
+  for(var i=0;i<fa.cache.length;i++){
+    var c=fa.cache[i], cell=document.createElement('div');
+    cell.className='fa-cell'+(c.valid?' fa-valid':'');
+    cell.innerHTML='<div style="font-size:10px;color:var(--text3);margin-bottom:2px">L'+i+'</div>'+(c.valid?'tag: '+c.tag+'<br><span style="font-size:10px;color:var(--text2)">'+c.data+'</span>':'<span class="tag tag-empty">empty</span>');
+    v.appendChild(cell);
+  }
+}
+
+function faReset(){faInit();}
+
+// ========== WRITE POLICIES ==========
+var wt={cache:{},mem:{},ops:[]};
+var wb={cache:{},mem:{},dirty:{},ops:[]};
+
+function wtInit(){
+  wt.cache={}; wt.mem={};
+  for(var i=0;i<32;i+=4) wt.mem[i]=0;
+  wtRender();
+}
+function wtWrite(){
+  var addr=parseInt(document.getElementById('wt-addr').value)||0;
+  var val=parseInt(document.getElementById('wt-val').value)||0;
+  var block=addr-(addr%4);
+  wt.cache[block]=val; wt.mem[block]=val;
+  wtRender();
+  var log=document.getElementById('wt-log');
+  log.querySelectorAll('[style]').forEach(r=>r.remove());
+  var row=document.createElement('div');
+  row.className='log-row log-hit';
+  row.innerHTML='<span class="log-cell">'+hex(addr)+'</span><span class="tag tag-hit">WRITE</span><span style="font-size:11px;color:var(--text2)">val='+val+' → cache['+block+'] AND mem['+block+'] updated</span>';
+  log.insertBefore(row,log.firstChild);
+}
+function wtRender(){
+  ['wt-cache-view','wt-mem-view'].forEach(function(id,isM){
+    var el=document.getElementById(id); if(!el) return; el.innerHTML='';
+    for(var i=0;i<32;i+=4){
+      var v=wt[isM?'mem':'cache'];
+      var hasVal=v.hasOwnProperty(i)&&v[i]!==0;
+      var cell=document.createElement('div');
+      cell.className='mem-cell'+(hasVal?(isM?' mc-sync':' mc-active'):'');
+      cell.textContent=hasVal?v[i]:'—';
+      el.appendChild(cell);
+    }
+  });
+}
+function wtReset(){wtInit();document.getElementById('wt-log').innerHTML='<div class="log-row" style="color:var(--text3);font-size:11px">No writes yet...</div>';}
+
+function wbInit(){
+  wb.cache={}; wb.mem={}; wb.dirty={};
+  for(var i=0;i<32;i+=4) wb.mem[i]=0;
+  wbRender();
+}
+function wbWrite(){
+  var addr=parseInt(document.getElementById('wb-addr').value)||0;
+  var val=parseInt(document.getElementById('wb-val').value)||0;
+  var block=addr-(addr%4);
+  wb.cache[block]=val; wb.dirty[block]=true;
+  wbRender();
+  var log=document.getElementById('wb-log');
+  log.querySelectorAll('[style]').forEach(r=>r.remove());
+  var row=document.createElement('div');
+  row.className='log-row log-miss';
+  row.innerHTML='<span class="log-cell">'+hex(addr)+'</span><span class="tag tag-dirty">DIRTY</span><span style="font-size:11px;color:var(--text2)">val='+val+' → cache['+block+']='+val+' | mem['+block+']='+wb.mem[block]+' (stale!)</span>';
+  log.insertBefore(row,log.firstChild);
+}
+function wbRender(){
+  var cv=document.getElementById('wb-cache-view'), mv=document.getElementById('wb-mem-view');
+  if(!cv||!mv) return; cv.innerHTML=''; mv.innerHTML='';
+  for(var i=0;i<32;i+=4){
+    var cCell=document.createElement('div'), mCell=document.createElement('div');
+    var isDirty=wb.dirty[i], hasCacheVal=wb.cache.hasOwnProperty(i);
+    cCell.className='mem-cell'+(isDirty?' mc-dirty':hasCacheVal?' mc-active':'');
+    cCell.textContent=hasCacheVal?wb.cache[i]:'—';
+    mCell.className='mem-cell'+(isDirty?' mc-stale':(wb.mem[i]!==0?' mc-sync':''));
+    mCell.textContent=wb.mem[i]||'—';
+    cv.appendChild(cCell); mv.appendChild(mCell);
+  }
+}
+function wbReset(){wbInit();document.getElementById('wb-log').innerHTML='<div class="log-row" style="color:var(--text3);font-size:11px">No writes yet...</div>';}
+
+// ========== REPLACEMENT POLICY COMPARISON ==========
+function rpRun(){
+  var lines=parseInt(document.getElementById('rp-lines').value)||4;
+  var raw=document.getElementById('rp-seq').value;
+  var seq=raw.split(',').map(s=>parseInt(s.trim())).filter(n=>!isNaN(n));
+  if(!seq.length) return;
+  var policies=['lru','fifo','lfu','random','opt'];
+  var results=policies.map(function(pol){return simPolicy(seq,lines,pol);});
+  var el=document.getElementById('rp-results');
+  var html='<div style="overflow-x:auto"><table><thead><tr><th>Policy</th><th>Hits</th><th>Misses</th><th>Hit Rate</th><th>Evictions</th><th>Visual</th></tr></thead><tbody>';
+  results.forEach(function(r,i){
+    var hr=(r.hits/seq.length*100).toFixed(1);
+    var maxHR=Math.max.apply(null,results.map(x=>x.hits));
+    var isBest=r.hits===maxHR;
+    html+='<tr style="'+(isBest?'font-weight:500':'')+'"><td><span class="badge badge-'+(i===0?'blue':i===1?'green':i===2?'amber':i===3?'purple':'red')+'">'+r.name+'</span></td><td style="color:var(--green)">'+r.hits+'</td><td style="color:var(--red)">'+r.miss+'</td><td>'+(isBest?'<strong>':'')+''+hr+'%'+(isBest?'</strong>':'')+' '+(isBest?'✓':'')+'</td><td>'+r.evict+'</td><td><div style="display:flex;gap:1px;align-items:center">';
+    r.trace.forEach(function(t){html+='<div title="addr '+t.addr+(t.evict?' evict:'+t.evict:'')+'" style="width:10px;height:10px;border-radius:2px;background:'+(t.hit?'var(--green)':'var(--red)')+';opacity:.8"></div>';});
+    html+='</div></td></tr>';
+  });
+  html+='</tbody></table><p style="font-size:11px;color:var(--text3);margin-top:6px">🟢 Hit &nbsp; 🔴 Miss &nbsp; Best policy highlighted.</p></div>';
+  el.innerHTML=html;
+}
+
+function simPolicy(seq, lines, policy) {
+  var cache=[], time=0, hits=0, miss=0, evict=0, trace=[];
+  for(var i=0;i<lines;i++) cache.push({valid:false,tag:-1,lru:0,freq:0,fo:0});
+  seq.forEach(function(addr,si){
+    time++;
+    var tag=addr;
+    var hi=cache.findIndex(c=>c.valid&&c.tag===tag);
+    if(hi>=0){hits++;cache[hi].lru=time;cache[hi].freq++;trace.push({addr,hit:true});}
+    else{
+      miss++;
+      var fi=cache.findIndex(c=>!c.valid), ti;
+      if(fi>=0){ti=fi;}
+      else{
+        evict++;
+        if(policy==='lru') ti=cache.reduce((a,b,i)=>cache[i].lru<cache[a].lru?i:a,0);
+        else if(policy==='fifo') ti=cache.reduce((a,b,i)=>cache[i].fo<cache[a].fo?i:a,0);
+        else if(policy==='lfu') ti=cache.reduce((a,b,i)=>cache[i].freq<cache[a].freq?i:a,0);
+        else if(policy==='opt'){
+          var mx=-1;
+          cache.forEach(function(c,ci){var ni=seq.slice(si+1).indexOf(c.tag);var d=ni===-1?99999:ni;if(d>mx){mx=d;ti=ci;}});
+        }
+        else ti=Math.floor(Math.random()*cache.length);
+      }
+      var evTag=cache[ti].valid?cache[ti].tag:null;
+      cache[ti]={valid:true,tag,lru:time,freq:1,fo:time};
+      trace.push({addr,hit:false,evict:evTag});
+    }
+  });
+  return {name:policy.toUpperCase(),hits,miss,evict,trace};
+}
+
+// ========== HIERARCHY SIM ==========
+var hs={l1h:0,l2h:0,l3h:0,dh:0,total:0,totalLat:0};
+function hsAccess(){
+  var addr=parseInt(document.getElementById('hs-addr').value)||0;
+  var l1p=parseInt(document.getElementById('hs-l1').value)/100;
+  var l2p=parseInt(document.getElementById('hs-l2').value)/100;
+  hs.total++;
+  var r1=Math.random(),r2=Math.random(),r3=Math.random();
+  var lat,where,steps=[];
+  if(r1<l1p){lat=4;where='L1';hs.l1h++;steps=[{n:'L1 Cache',r:'HIT',c:4,col:'var(--green)'}];}
+  else if(r2<l2p){lat=4+12;where='L2';hs.l2h++;steps=[{n:'L1',r:'miss',c:4,col:'var(--red)'},{n:'L2 Cache',r:'HIT',c:12,col:'var(--green)'}];}
+  else if(r3<0.7){lat=4+12+40;where='L3';hs.l3h++;steps=[{n:'L1',r:'miss',c:4,col:'var(--red)'},{n:'L2',r:'miss',c:12,col:'var(--red)'},{n:'L3 Cache',r:'HIT',c:40,col:'var(--green)'}];}
+  else{lat=4+12+40+200;where='DRAM';hs.dh++;steps=[{n:'L1',r:'miss',c:4,col:'var(--red)'},{n:'L2',r:'miss',c:12,col:'var(--red)'},{n:'L3',r:'miss',c:40,col:'var(--red)'},{n:'DRAM',r:'HIT',c:200,col:'var(--red)'}];}
+  hs.totalLat+=lat;
+  document.getElementById('hs-l1h').textContent=hs.l1h;
+  document.getElementById('hs-l2h').textContent=hs.l2h;
+  document.getElementById('hs-l3h').textContent=hs.l3h;
+  document.getElementById('hs-dh').textContent=hs.dh;
+  document.getElementById('hs-lat').textContent=(hs.totalLat/hs.total).toFixed(1)+' cycles';
+  var stEl=document.getElementById('hs-steps');
+  stEl.innerHTML='<div class="step-result">'+steps.map(function(s,i){return '<div class="step-box anim-in" style="animation-delay:'+(i*.1)+'s;border-color:'+s.col+'"><span style="font-weight:500;color:'+s.col+'">'+s.r.toUpperCase()+'</span><br><span style="font-size:10px;color:var(--text2)">'+s.n+' +'+s.c+' cycles</span></div>'+(i<steps.length-1?'<span style="color:var(--text3)">→</span>':'');}).join('')+'<span style="font-size:13px;color:var(--text2)">Total: <strong>'+lat+'</strong> cyc — <strong style="color:'+(where==='L1'?'var(--green)':where==='DRAM'?'var(--red)':'var(--blue)')+'">'+where+'</strong></span></div>';
+  var log=document.getElementById('hs-log');
+  log.querySelectorAll('[style]').forEach(r=>r.remove());
+  var row=document.createElement('div');
+  row.className='log-row '+(where==='DRAM'?'log-miss':'log-hit');
+  row.innerHTML='<span class="log-cell">'+hex(addr)+'</span><span class="tag '+(where==='DRAM'?'tag-miss':'tag-hit')+'">'+where+'</span><span style="font-size:11px;color:var(--text2)">'+lat+' cycles</span>';
+  log.insertBefore(row,log.firstChild);
+}
+function hsReset(){hs={l1h:0,l2h:0,l3h:0,dh:0,total:0,totalLat:0};['l1h','l2h','l3h','dh'].forEach(k=>document.getElementById('hs-'+k).textContent='0');document.getElementById('hs-lat').textContent='—';document.getElementById('hs-steps').innerHTML='';document.getElementById('hs-log').innerHTML='<div class="log-row" style="color:var(--text3);font-size:11px">No accesses yet...</div>';}
+
+// ========== AMAT ==========
+function calcAMAT2(){
+  var h1=parseFloat(document.getElementById('a2-h1').value)||4;
+  var m1=parseFloat(document.getElementById('a2-m1').value)/100||0.1;
+  var h2=parseFloat(document.getElementById('a2-h2').value)||12;
+  var m2=parseFloat(document.getElementById('a2-m2').value)/100||0.05;
+  var mp=parseFloat(document.getElementById('a2-mp').value)||200;
+  var amat=h1+m1*(h2+m2*mp);
+  var el=document.getElementById('amat2-result');
+  if(!el) return;
+  el.innerHTML='<div class="amat-result-box"><div class="formula">AMAT = '+h1+' + '+m1.toFixed(2)+' × ('+h2+' + '+m2.toFixed(2)+' × '+mp+')</div><div style="font-size:20px;font-weight:600;margin-top:8px">= '+amat.toFixed(2)+' cycles</div><div style="font-size:12px;color:var(--text2);margin-top:6px">L2 global miss rate = '+(m1*m2*100).toFixed(2)+'% | DRAM accesses/op = '+(m1*m2).toFixed(4)+'</div></div>';
+}
+
+function calcAMAT3(){
+  var h1=parseFloat(document.getElementById('a3-h1').value)||4;
+  var m1=parseFloat(document.getElementById('a3-m1').value)/100||0.08;
+  var h2=parseFloat(document.getElementById('a3-h2').value)||12;
+  var m2=parseFloat(document.getElementById('a3-m2').value)/100||0.10;
+  var h3=parseFloat(document.getElementById('a3-h3').value)||40;
+  var m3=parseFloat(document.getElementById('a3-m3').value)/100||0.20;
+  var mp=parseFloat(document.getElementById('a3-mp').value)||200;
+  var amat=h1+m1*(h2+m2*(h3+m3*mp));
+  var el=document.getElementById('amat3-result');
+  if(!el) return;
+  el.innerHTML='<div class="amat-result-box"><div class="formula">AMAT = '+h1+' + '+m1.toFixed(2)+' × ('+h2+' + '+m2.toFixed(2)+' × ('+h3+' + '+m3.toFixed(2)+' × '+mp+'))</div><div style="font-size:20px;font-weight:600;margin-top:8px">= '+amat.toFixed(2)+' cycles</div><div style="font-size:12px;color:var(--text2);margin-top:6px">Global DRAM miss rate = '+(m1*m2*m3*100).toFixed(3)+'%</div></div>';
+}
+
+// ========== LOCALITY DEMO ==========
+function localityDemo(type){
+  var el=document.getElementById('locality-vis'); if(!el) return;
+  var N=16,M=16;
+  var accesses=[];
+  if(type==='sequential'){for(var i=0;i<N;i++) for(var j=0;j<M;j++) accesses.push({r:i,c:j});}
+  else if(type==='column'){for(var j=0;j<M;j++) for(var i=0;i<N;i++) accesses.push({r:i,c:j});}
+  else if(type==='random'){for(var k=0;k<N*M;k++) accesses.push({r:Math.floor(Math.random()*N),c:Math.floor(Math.random()*M)});}
+  else{for(var k=0;k<N*M;k++) accesses.push({r:Math.floor(k/M)%4,c:k%4});}
+
+  var grid=[];
+  for(var i=0;i<N;i++){grid.push([]); for(var j=0;j<M;j++) grid[i].push(0);}
+  var html='<div style="display:grid;grid-template-columns:repeat('+M+',1fr);gap:2px;max-width:340px;margin-bottom:8px">';
+  var blockSize=4;
+  var cacheBlocks={}, hits=0, misses=0;
+  accesses.forEach(function(a){var bk=Math.floor(a.r/blockSize)+'_'+Math.floor(a.c/blockSize);if(cacheBlocks[bk]){hits++;}else{misses++;cacheBlocks[bk]=true;if(Object.keys(cacheBlocks).length>8) delete cacheBlocks[Object.keys(cacheBlocks)[0]];}grid[a.r][a.c]++;});
+  for(var i=0;i<N;i++) for(var j=0;j<M;j++){var v=Math.min(grid[i][j],5);html+='<div style="aspect-ratio:1;border-radius:2px;background:'+(v===0?'var(--bg3)':v===1?'rgba(24,95,165,.3)':v===2?'rgba(24,95,165,.55)':v===3?'rgba(24,95,165,.75)':v>=4?'var(--blue)':'var(--bg3)')+'" title="['+i+']['+j+'] accessed '+grid[i][j]+'x"></div>';}
+  html+='</div>';
+  html+='<div style="font-size:12px;color:var(--text2)">Pattern: <strong style="color:var(--text)">'+{sequential:'Row-major (sequential)',column:'Column-major (strided)',random:'Random access',hotspot:'Hot-spot loop'}[type]+'</strong><br>Estimated hit rate: <strong style="color:var(--green)">'+(hits/(hits+misses)*100).toFixed(1)+'%</strong> (simulated block size '+blockSize+')</div>';
+  el.innerHTML=html;
+}
+
+// ========== COMPARE TAB ==========
+function cmpRun(){
+  var lines=parseInt(document.getElementById('cmp-lines').value)||4;
+  var raw=document.getElementById('cmp-seq').value;
+  var seq=raw.split(',').map(s=>parseInt(s.trim())).filter(n=>!isNaN(n));
+  if(!seq.length) return;
+  document.getElementById('rp-lines').value=lines;
+  document.getElementById('rp-seq').value=raw;
+  var policies=['lru','fifo','lfu','random','opt'];
+  var results=policies.map(function(pol){return simPolicy(seq,lines,pol);});
+  var maxHits=Math.max.apply(null,results.map(r=>r.hits));
+  var el=document.getElementById('cmp-results');
+  var html='<div class="table-wrap"><table><thead><tr><th>Policy</th><th>Hits / '+seq.length+'</th><th>Misses</th><th>Hit Rate</th><th>Access Trace</th></tr></thead><tbody>';
+  results.forEach(function(r,i){
+    var hr=(r.hits/seq.length*100).toFixed(1);
+    var isBest=r.hits===maxHits;
+    var colors=['blue','green','amber','purple','red'];
+    html+='<tr style="'+(isBest?'background:var(--green-bg)':'')+'"><td><span class="badge badge-'+colors[i]+'">'+r.name+'</span>'+(isBest?' <span class="tag tag-hit">BEST</span>':'')+'</td><td style="color:var(--green)">'+r.hits+'</td><td style="color:var(--red)">'+r.miss+'</td><td style="font-weight:'+(isBest?'600':'400')+'">'+hr+'%</td><td><div style="display:flex;gap:2px;flex-wrap:wrap">';
+    r.trace.forEach(function(t){html+='<div title="'+t.addr+(t.evict?' evict:'+t.evict:'')+'" style="width:12px;height:12px;border-radius:2px;background:'+(t.hit?'var(--green)':'var(--red)')+';opacity:.85"></div>';});
+    html+='</div></td></tr>';
+  });
+  html+='</tbody></table></div><p style="font-size:11px;color:var(--text3);margin-top:8px">Each square = one access. 🟢 Hit · 🔴 Miss. OPT = theoretical best (Bélády\'s Algorithm).</p>';
+  el.innerHTML=html;
+}
+
+function cmpPreset(seq){document.getElementById('cmp-seq').value=seq;cmpRun();}
+
+// ========== INIT ==========
+dmInit();
+calcAMAT2();
+calcAMAT3();
+</script>
+
+<footer style="text-align:center;padding:16px;font-size:11px;color:var(--text3);border-top:0.5px solid var(--border);margin-top:24px;background:var(--bg)">
+  Cache Memory Simulator — BS Computer Science Interactive Tool &nbsp;|&nbsp; Supports Light &amp; Dark Mode &nbsp;|&nbsp; All simulations run locally in your browser
+</footer>
+
+</body>
+</html>
