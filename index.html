@@ -563,18 +563,105 @@
         </select>
       </div>
       <div class="ctrl-group">
-        <label>Address (decimal)</label>
-        <input type="number" id="dm-addr" value="12" min="0" max="255" style="width:90px">
-      </div>
-      <div class="ctrl-group">
-        <label>&nbsp;</label>
-        <button class="btn-primary" onclick="dmAccess()">Access →</button>
+        <label>Access Mode</label>
+        <select id="dm-mode" onchange="dmModeChange()">
+          <option value="manual">Manual (type address)</option>
+          <option value="auto-inc">Auto-Increment (+1)</option>
+          <option value="auto-step">Auto-Step (+block size)</option>
+          <option value="random">Random Addresses</option>
+          <option value="sequence">Custom Sequence</option>
+        </select>
       </div>
       <div class="ctrl-group">
         <label>&nbsp;</label>
         <button onclick="dmReset()">Reset</button>
       </div>
     </div>
+
+    <!-- MANUAL / AUTO ROW -->
+    <div id="dm-row-manual" class="ctrl-row">
+      <div class="ctrl-group">
+        <label>Address (0–255)</label>
+        <input type="number" id="dm-addr" value="4" min="0" max="255" style="width:100px"
+               onkeydown="if(event.key==='Enter'){dmAccess();}">
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button class="btn-primary" onclick="dmAccess()">Access →</button>
+      </div>
+      <div class="ctrl-group" style="align-self:flex-end">
+        <span id="dm-next-hint" style="font-size:11px;color:var(--text2);padding-bottom:8px;display:inline-block"></span>
+      </div>
+    </div>
+
+    <!-- SEQUENCE ROW -->
+    <div id="dm-row-seq" class="ctrl-row" style="display:none;flex-wrap:wrap">
+      <div class="ctrl-group">
+        <label>Address Sequence (comma-separated)</label>
+        <input type="text" id="dm-seq-val" value="0,4,8,12,0,4,8,12,16,20,0,4" style="width:260px"
+               placeholder="e.g. 0,4,8,0,4,32,0">
+      </div>
+      <div class="ctrl-group">
+        <label>Step delay (ms)</label>
+        <input type="number" id="dm-seq-delay" value="350" min="50" max="3000" style="width:80px">
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button class="btn-primary" onclick="dmRunSeq()">&#9654; Run</button>
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button onclick="dmStopSeq()" id="dm-btn-stop" style="display:none" class="danger">&#9646;&#9646; Stop</button>
+      </div>
+    </div>
+
+    <!-- RANDOM ROW -->
+    <div id="dm-row-rand" class="ctrl-row" style="display:none">
+      <div class="ctrl-group">
+        <label>Number of accesses</label>
+        <input type="number" id="dm-rand-n" value="20" min="1" max="200" style="width:80px">
+      </div>
+      <div class="ctrl-group">
+        <label>Delay (ms)</label>
+        <input type="number" id="dm-rand-delay" value="280" min="50" max="2000" style="width:80px">
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button class="btn-primary" onclick="dmRunRand()">&#9654; Run Random</button>
+      </div>
+    </div>
+
+    <!-- AUTO-INC ROW -->
+    <div id="dm-row-inc" class="ctrl-row" style="display:none">
+      <div class="ctrl-group">
+        <label>Start address</label>
+        <input type="number" id="dm-inc-start" value="0" min="0" max="255" style="width:80px">
+      </div>
+      <div class="ctrl-group">
+        <label>Count</label>
+        <input type="number" id="dm-inc-count" value="16" min="1" max="100" style="width:70px">
+      </div>
+      <div class="ctrl-group">
+        <label>Delay (ms)</label>
+        <input type="number" id="dm-inc-delay" value="280" min="50" max="2000" style="width:70px">
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button class="btn-primary" onclick="dmRunInc()">&#9654; Run</button>
+      </div>
+    </div>
+
+    <!-- PROGRESS BAR -->
+    <div id="dm-progress" style="display:none;margin-bottom:8px">
+      <div style="font-size:11px;color:var(--text2);margin-bottom:3px">
+        Step <span id="dm-prog-cur">0</span> of <span id="dm-prog-tot">0</span>
+        &nbsp;&mdash;&nbsp; Current addr: <b id="dm-prog-addr">--</b>
+        &nbsp;&mdash;&nbsp; Result: <b id="dm-prog-result">--</b>
+      </div>
+      <div style="background:var(--bg3);border-radius:4px;height:5px;overflow:hidden">
+        <div id="dm-prog-bar" style="height:100%;background:var(--blue);border-radius:4px;width:0%;transition:width .25s"></div>
+      </div>
+    </div></div>
 
     <div id="dm-breakdown"></div>
 
@@ -608,13 +695,20 @@
     </div>
 
     <div class="scenario-btns">
-      <span style="font-size:12px;color:var(--text2);align-self:center">Demos:</span>
-      <button class="btn-sm" onclick="dmSeq([0,32,64,0,32,64,0])">🔁 Thrashing (0,32,64)</button>
-      <button class="btn-sm" onclick="dmSeq([0,4,8,12,16,20,24,28])">📈 Sequential scan</button>
-      <button class="btn-sm" onclick="dmSeq([0,1,2,3,4,5,6,7])">🔀 Spatial locality</button>
-      <button class="btn-sm" onclick="dmSeq([0,4,0,4,0,4,0,4])">⚡ Hot data (0,4)</button>
+      <span style="font-size:12px;color:var(--text2);align-self:center">Quick demos:</span>
+      <button class="btn-sm" onclick="dmSeq([0,32,64,0,32,64,0,32])">&#128260; Thrashing (0,32,64)</button>
+      <button class="btn-sm" onclick="dmSeq([0,4,8,12,16,20,24,28,32,36])">&#128200; Sequential scan</button>
+      <button class="btn-sm" onclick="dmSeq([0,1,2,3,4,5,6,7,8,9,10,11])">&#128256; Spatial locality</button>
+      <button class="btn-sm" onclick="dmSeq([0,4,0,4,0,4,0,4])">&#9889; Hot data repeat</button>
+      <button class="btn-sm" onclick="dmSeq([0,4,8,12,0,4,8,12,16,20,24,28,0,4,8])">&#127922; Mixed workload</button>
+      <button class="btn-sm" onclick="dmSeq([0,32,0,32,64,96,64,96,128,160,128,160])">&#128683; Conflict pairs</button>
     </div>
-  </div>
+    <div style="margin-top:8px;padding:8px 12px;background:var(--amber-bg);border-left:3px solid var(--amber);border-radius:0 6px 6px 0;font-size:12px;color:var(--text2)">
+      <b style="color:var(--amber)">Tip:</b> Use the <b>Access Mode</b> dropdown to switch between:
+      <b>Manual</b> (type any address), <b>Auto-Increment</b> (address increases each click),
+      <b>Auto-Step</b> (steps by block size), <b>Random</b>, or <b>Custom Sequence</b>.
+      In manual mode you can also press <b>Enter</b> after typing an address.
+    </div></div>
 
   <div class="card">
     <div class="card-title">Why Conflict Misses Happen in Direct Mapped</div>
@@ -630,10 +724,11 @@
   </div>
 
   <div class="card">
+    <!-- CONFIG ROW -->
     <div class="ctrl-row">
       <div class="ctrl-group">
         <label>Sets</label>
-        <select id="sa-sets">
+        <select id="sa-sets" onchange="saInit()">
           <option value="2">2 sets</option>
           <option value="4" selected>4 sets</option>
           <option value="8">8 sets</option>
@@ -641,7 +736,7 @@
       </div>
       <div class="ctrl-group">
         <label>Ways (Associativity)</label>
-        <select id="sa-ways">
+        <select id="sa-ways" onchange="saInit()">
           <option value="2" selected>2-way</option>
           <option value="4">4-way</option>
           <option value="8">8-way</option>
@@ -649,7 +744,7 @@
       </div>
       <div class="ctrl-group">
         <label>Block Size</label>
-        <select id="sa-block">
+        <select id="sa-block" onchange="saInit()">
           <option value="2">2 bytes</option>
           <option value="4" selected>4 bytes</option>
           <option value="8">8 bytes</option>
@@ -665,16 +760,103 @@
         </select>
       </div>
       <div class="ctrl-group">
-        <label>Address</label>
-        <input type="number" id="sa-addr" value="0" min="0" max="255" style="width:80px">
-      </div>
-      <div class="ctrl-group">
-        <label>&nbsp;</label>
-        <button class="btn-primary" onclick="saAccess()">Access →</button>
+        <label>Access Mode</label>
+        <select id="sa-mode" onchange="saModeChange()">
+          <option value="manual">Manual (type address)</option>
+          <option value="auto-inc">Auto-Increment (+1)</option>
+          <option value="auto-step">Auto-Step (+block size)</option>
+          <option value="random">Random Addresses</option>
+          <option value="sequence">Custom Sequence</option>
+        </select>
       </div>
       <div class="ctrl-group">
         <label>&nbsp;</label>
         <button onclick="saReset()">Reset</button>
+      </div>
+    </div>
+
+    <!-- MANUAL ROW -->
+    <div id="sa-row-manual" class="ctrl-row">
+      <div class="ctrl-group">
+        <label>Address (0-255)</label>
+        <input type="number" id="sa-addr" value="0" min="0" max="255" style="width:100px"
+               onkeydown="if(event.key==='Enter') saAccess()">
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button class="btn-primary" onclick="saAccess()">Access &rarr;</button>
+      </div>
+      <div class="ctrl-group" style="align-self:flex-end">
+        <span id="sa-next-hint" style="font-size:11px;color:var(--text2);padding-bottom:8px;display:inline-block"></span>
+      </div>
+    </div>
+
+    <!-- SEQUENCE ROW -->
+    <div id="sa-row-seq" class="ctrl-row" style="display:none">
+      <div class="ctrl-group">
+        <label>Address Sequence (comma-separated)</label>
+        <input type="text" id="sa-seq-val" value="0,4,8,12,0,4,8,12,16,20,0,4" style="width:260px"
+               placeholder="e.g. 0,4,8,12,0,4">
+      </div>
+      <div class="ctrl-group">
+        <label>Delay (ms)</label>
+        <input type="number" id="sa-seq-delay" value="350" min="50" max="3000" style="width:80px">
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button class="btn-primary" onclick="saRunSeq()">&#9654; Run</button>
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button onclick="saStopSeq()" id="sa-btn-stop" style="display:none" class="danger">&#9646;&#9646; Stop</button>
+      </div>
+    </div>
+
+    <!-- RANDOM ROW -->
+    <div id="sa-row-rand" class="ctrl-row" style="display:none">
+      <div class="ctrl-group">
+        <label>Number of accesses</label>
+        <input type="number" id="sa-rand-n" value="20" min="1" max="200" style="width:80px">
+      </div>
+      <div class="ctrl-group">
+        <label>Delay (ms)</label>
+        <input type="number" id="sa-rand-delay" value="280" min="50" max="2000" style="width:80px">
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button class="btn-primary" onclick="saRunRand()">&#9654; Run Random</button>
+      </div>
+    </div>
+
+    <!-- AUTO-INC ROW -->
+    <div id="sa-row-inc" class="ctrl-row" style="display:none">
+      <div class="ctrl-group">
+        <label>Start address</label>
+        <input type="number" id="sa-inc-start" value="0" min="0" max="255" style="width:80px">
+      </div>
+      <div class="ctrl-group">
+        <label>Count</label>
+        <input type="number" id="sa-inc-count" value="16" min="1" max="100" style="width:70px">
+      </div>
+      <div class="ctrl-group">
+        <label>Delay (ms)</label>
+        <input type="number" id="sa-inc-delay" value="280" min="50" max="2000" style="width:70px">
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button class="btn-primary" onclick="saRunInc()">&#9654; Run</button>
+      </div>
+    </div>
+
+    <!-- PROGRESS -->
+    <div id="sa-progress" style="display:none;margin-bottom:8px">
+      <div style="font-size:11px;color:var(--text2);margin-bottom:3px">
+        Step <span id="sa-prog-cur">0</span> of <span id="sa-prog-tot">0</span>
+        &nbsp;&mdash;&nbsp; Addr: <b id="sa-prog-addr">--</b>
+        &nbsp;&mdash;&nbsp; <b id="sa-prog-result" style="color:var(--green)">--</b>
+      </div>
+      <div style="background:var(--bg3);border-radius:4px;height:5px;overflow:hidden">
+        <div id="sa-prog-bar" style="height:100%;background:var(--blue);border-radius:4px;width:0%;transition:width .25s"></div>
       </div>
     </div>
 
@@ -699,10 +881,16 @@
     </div>
 
     <div class="scenario-btns">
-      <span style="font-size:12px;color:var(--text2);align-self:center">Demos:</span>
-      <button class="btn-sm" onclick="saSeq([0,4,8,12,0,4,8,12])">🔁 Compare with DM thrashing</button>
-      <button class="btn-sm" onclick="saSeq([0,4,8,12,16,20,24,28,0,4])">📈 Sequential + repeat</button>
-      <button class="btn-sm" onclick="saSeq([0,1,2,3,4,5,6,7,8,9,10,11])">🔀 Streaming</button>
+      <span style="font-size:12px;color:var(--text2);align-self:center">Quick demos:</span>
+      <button class="btn-sm" onclick="saLoadDemo([0,4,8,12,0,4,8,12])">&#128260; DM thrashing comparison</button>
+      <button class="btn-sm" onclick="saLoadDemo([0,4,8,12,16,20,24,28,0,4,8])">&#128200; Sequential + repeat</button>
+      <button class="btn-sm" onclick="saLoadDemo([0,1,2,3,4,5,6,7,8,9,10,11])">&#128256; Streaming</button>
+      <button class="btn-sm" onclick="saLoadDemo([0,32,64,0,32,64,0,32])">&#128683; Conflict pairs</button>
+      <button class="btn-sm" onclick="saLoadDemo([0,4,8,12,0,4,8,12,16,20,24,28,0,4,8,12])">&#127922; Mixed workload</button>
+    </div>
+    <div style="margin-top:8px;padding:8px 12px;background:var(--amber-bg);border-left:3px solid var(--amber);border-radius:0 6px 6px 0;font-size:12px;color:var(--text2)">
+      <b style="color:var(--amber)">Tip:</b> Use the <b>Access Mode</b> dropdown: type any single address manually,
+      auto-increment, random, or paste a custom comma-separated sequence with a configurable delay.
     </div>
   </div>
 </div>
@@ -715,10 +903,11 @@
   </div>
 
   <div class="card">
+    <!-- CONFIG ROW -->
     <div class="ctrl-row">
       <div class="ctrl-group">
         <label>Cache Lines</label>
-        <select id="fa-lines">
+        <select id="fa-lines" onchange="faInit()">
           <option value="4">4 lines</option>
           <option value="8" selected>8 lines</option>
           <option value="12">12 lines</option>
@@ -727,7 +916,7 @@
       </div>
       <div class="ctrl-group">
         <label>Block Size</label>
-        <select id="fa-block">
+        <select id="fa-block" onchange="faInit()">
           <option value="2">2 bytes</option>
           <option value="4" selected>4 bytes</option>
           <option value="8">8 bytes</option>
@@ -740,20 +929,107 @@
           <option value="fifo">FIFO (First In First Out)</option>
           <option value="lfu">LFU (Least Frequently Used)</option>
           <option value="random">Random</option>
-          <option value="opt">OPT — Bélády's Algorithm</option>
+          <option value="opt">OPT (Belady Optimal)</option>
         </select>
       </div>
       <div class="ctrl-group">
-        <label>Address Sequence (comma-separated)</label>
-        <input type="text" id="fa-seq" value="0,4,8,12,0,4,8,16,0" style="width:240px">
-      </div>
-      <div class="ctrl-group">
-        <label>&nbsp;</label>
-        <button class="btn-primary" onclick="faRunSeq()">▶ Run Sequence</button>
+        <label>Access Mode</label>
+        <select id="fa-mode" onchange="faModeChange()">
+          <option value="manual">Manual (type address)</option>
+          <option value="auto-inc">Auto-Increment (+1)</option>
+          <option value="auto-step">Auto-Step (+block size)</option>
+          <option value="random">Random Addresses</option>
+          <option value="sequence">Custom Sequence</option>
+        </select>
       </div>
       <div class="ctrl-group">
         <label>&nbsp;</label>
         <button onclick="faReset()">Reset</button>
+      </div>
+    </div>
+
+    <!-- MANUAL ROW -->
+    <div id="fa-row-manual" class="ctrl-row">
+      <div class="ctrl-group">
+        <label>Address (0-255)</label>
+        <input type="number" id="fa-addr" value="0" min="0" max="255" style="width:100px"
+               onkeydown="if(event.key==='Enter') faAccess()">
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button class="btn-primary" onclick="faAccess()">Access &rarr;</button>
+      </div>
+      <div class="ctrl-group" style="align-self:flex-end">
+        <span id="fa-next-hint" style="font-size:11px;color:var(--text2);padding-bottom:8px;display:inline-block"></span>
+      </div>
+    </div>
+
+    <!-- SEQUENCE ROW -->
+    <div id="fa-row-seq" class="ctrl-row" style="display:none">
+      <div class="ctrl-group">
+        <label>Address Sequence (comma-separated)</label>
+        <input type="text" id="fa-seq" value="0,4,8,12,0,4,8,16,0" style="width:260px"
+               placeholder="e.g. 0,4,8,12,0,4">
+      </div>
+      <div class="ctrl-group">
+        <label>Delay (ms)</label>
+        <input type="number" id="fa-seq-delay" value="350" min="50" max="3000" style="width:80px">
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button class="btn-primary" onclick="faRunSeq()">&#9654; Run Sequence</button>
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button onclick="faStopSeq()" id="fa-btn-stop" style="display:none" class="danger">&#9646;&#9646; Stop</button>
+      </div>
+    </div>
+
+    <!-- RANDOM ROW -->
+    <div id="fa-row-rand" class="ctrl-row" style="display:none">
+      <div class="ctrl-group">
+        <label>Number of accesses</label>
+        <input type="number" id="fa-rand-n" value="20" min="1" max="200" style="width:80px">
+      </div>
+      <div class="ctrl-group">
+        <label>Delay (ms)</label>
+        <input type="number" id="fa-rand-delay" value="280" min="50" max="2000" style="width:80px">
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button class="btn-primary" onclick="faRunRand()">&#9654; Run Random</button>
+      </div>
+    </div>
+
+    <!-- AUTO-INC ROW -->
+    <div id="fa-row-inc" class="ctrl-row" style="display:none">
+      <div class="ctrl-group">
+        <label>Start address</label>
+        <input type="number" id="fa-inc-start" value="0" min="0" max="255" style="width:80px">
+      </div>
+      <div class="ctrl-group">
+        <label>Count</label>
+        <input type="number" id="fa-inc-count" value="16" min="1" max="100" style="width:70px">
+      </div>
+      <div class="ctrl-group">
+        <label>Delay (ms)</label>
+        <input type="number" id="fa-inc-delay" value="280" min="50" max="2000" style="width:70px">
+      </div>
+      <div class="ctrl-group">
+        <label>&nbsp;</label>
+        <button class="btn-primary" onclick="faRunInc()">&#9654; Run</button>
+      </div>
+    </div>
+
+    <!-- PROGRESS -->
+    <div id="fa-progress" style="display:none;margin-bottom:8px">
+      <div style="font-size:11px;color:var(--text2);margin-bottom:3px">
+        Step <span id="fa-prog-cur">0</span> of <span id="fa-prog-tot">0</span>
+        &nbsp;&mdash;&nbsp; Addr: <b id="fa-prog-addr">--</b>
+        &nbsp;&mdash;&nbsp; <b id="fa-prog-result">--</b>
+      </div>
+      <div style="background:var(--bg3);border-radius:4px;height:5px;overflow:hidden">
+        <div id="fa-prog-bar" style="height:100%;background:var(--blue);border-radius:4px;width:0%;transition:width .25s"></div>
       </div>
     </div>
 
@@ -779,11 +1055,17 @@
     </div>
 
     <div class="scenario-btns">
-      <span style="font-size:12px;color:var(--text2);align-self:center">Presets:</span>
-      <button class="btn-sm" onclick="document.getElementById('fa-seq').value='0,4,8,12,0,4,8,12';faRunSeq()">4-line cyclic</button>
-      <button class="btn-sm" onclick="document.getElementById('fa-seq').value='0,4,0,8,0,4,0,12,0,4';faRunSeq()">Temporal locality</button>
-      <button class="btn-sm" onclick="document.getElementById('fa-seq').value='0,4,8,12,16,20,24,28,32,36,40';faRunSeq()">Capacity miss</button>
-      <button class="btn-sm" onclick="document.getElementById('fa-seq').value='0,4,8,0,4,8,12,0,4,8';faRunSeq()">Working set test</button>
+      <span style="font-size:12px;color:var(--text2);align-self:center">Quick demos:</span>
+      <button class="btn-sm" onclick="faLoadDemo([0,4,8,12,0,4,8,12])">&#128260; 4-block cyclic</button>
+      <button class="btn-sm" onclick="faLoadDemo([0,4,0,8,0,4,0,12,0,4])">&#9201; Temporal locality</button>
+      <button class="btn-sm" onclick="faLoadDemo([0,4,8,12,16,20,24,28,32,36,40])">&#128190; Capacity miss</button>
+      <button class="btn-sm" onclick="faLoadDemo([0,4,8,0,4,8,12,0,4,8])">&#127942; Working set</button>
+      <button class="btn-sm" onclick="faLoadDemo([0,4,8,12,16,20,24,28,0,4,8,12])">&#127922; Mixed + revisit</button>
+    </div>
+    <div style="margin-top:8px;padding:8px 12px;background:var(--amber-bg);border-left:3px solid var(--amber);border-radius:0 6px 6px 0;font-size:12px;color:var(--text2)">
+      <b style="color:var(--amber)">Tip:</b> Use the <b>Access Mode</b> dropdown to step through addresses one by one,
+      run a random burst, auto-increment, or paste a custom sequence.
+      Press <b>Enter</b> in manual mode to access quickly.
     </div>
   </div>
 
@@ -1191,65 +1473,172 @@ function showBreakdown(addr, lines, block, containerId) {
 
 // ========== DIRECT MAPPED ==========
 var dm={lines:8,block:4,cache:[],acc:0,hits:0,miss:0,lastLine:-1};
+var _dmTimer=null, _dmAutoAddr=0;
 
 function dmInit(){
   dm.lines=parseInt(document.getElementById('dm-lines').value);
   dm.block=parseInt(document.getElementById('dm-block').value);
   dm.cache=[];
   for(var i=0;i<dm.lines;i++) dm.cache.push({valid:false,tag:-1,data:null});
-  dm.acc=dm.hits=dm.miss=0; dm.lastLine=-1;
+  dm.acc=dm.hits=dm.miss=0; dm.lastLine=-1; _dmAutoAddr=0;
   dmRender(); dmUpdateStats();
   document.getElementById('dm-log').innerHTML='<div class="log-row" style="color:var(--text3);font-size:11px">No accesses yet...</div>';
   document.getElementById('dm-breakdown').innerHTML='';
+  dmHint();
+}
+
+function dmModeChange(){
+  var m=document.getElementById('dm-mode').value;
+  document.getElementById('dm-row-manual').style.display=(m==='manual'||m==='auto-inc'||m==='auto-step')?'':'none';
+  document.getElementById('dm-row-seq').style.display=m==='sequence'?'':'none';
+  document.getElementById('dm-row-rand').style.display=m==='random'?'':'none';
+  document.getElementById('dm-row-inc').style.display=(m==='auto-inc'||m==='auto-step')?'':'none';
+  dmHint();
+}
+
+function dmHint(){
+  var el=document.getElementById('dm-next-hint'); if(!el) return;
+  var m=document.getElementById('dm-mode').value;
+  var next=_dmAutoAddr&0xFF;
+  if(m==='auto-inc')   el.textContent='Next: addr '+next;
+  else if(m==='auto-step') el.textContent='Next: addr '+next+' (step='+dm.block+')';
+  else el.textContent='';
 }
 
 function dmGetInfo(addr){
-  var ob=Math.log2(dm.block)|0,ib=Math.log2(dm.lines)|0;
+  dm.lines=parseInt(document.getElementById('dm-lines').value);
+  dm.block=parseInt(document.getElementById('dm-block').value);
+  var ob=Math.log2(dm.block)|0, ib=Math.log2(dm.lines)|0;
   return {line:(addr>>ob)&(dm.lines-1), tag:addr>>(ob+ib), off:addr&(dm.block-1)};
 }
 
-function dmAccess(){
-  var addr=parseInt(document.getElementById('dm-addr').value)||0;
+function dmDoAccess(addr){
+  addr=addr&0xFF;
+  dm.lines=parseInt(document.getElementById('dm-lines').value);
+  dm.block=parseInt(document.getElementById('dm-block').value);
   showBreakdown(addr,dm.lines,dm.block,'dm-breakdown');
   var info=dmGetInfo(addr);
   dm.acc++;
-  var hit=dm.cache[info.line].valid && dm.cache[info.line].tag===info.tag;
+  var oldTag=dm.cache[info.line].valid?dm.cache[info.line].tag:-1;
+  var hit=dm.cache[info.line].valid&&dm.cache[info.line].tag===info.tag;
   if(hit) dm.hits++; else dm.miss++;
   if(!hit) dm.cache[info.line]={valid:true,tag:info.tag,data:'['+addr+'..'+(addr+dm.block-1)+']'};
   dm.lastLine=info.line;
   dmRender(); dmUpdateStats();
-  addLog('dm-log',addr,hit?'HIT':'MISS','line '+info.line+' · tag '+info.tag);
+  var note='line '+info.line+' | tag '+info.tag;
+  if(!hit&&oldTag>=0) note+=' | evicted tag '+oldTag;
+  addLog('dm-log',addr,hit?'HIT':'MISS',note);
+  return hit;
+}
+
+function dmAccess(){
+  var m=document.getElementById('dm-mode').value, addr;
+  if(m==='auto-inc'){   addr=_dmAutoAddr&0xFF; _dmAutoAddr++; }
+  else if(m==='auto-step'){ addr=_dmAutoAddr&0xFF; _dmAutoAddr+=dm.block; }
+  else if(m==='random'){ addr=Math.floor(Math.random()*256); }
+  else { addr=parseInt(document.getElementById('dm-addr').value)||0; }
+  document.getElementById('dm-addr').value=addr;
+  dmDoAccess(addr); dmHint();
+}
+
+function dmRunSeq(){
+  var raw=document.getElementById('dm-seq-val').value;
+  var addrs=raw.split(',').map(function(s){return parseInt(s.trim());}).filter(function(n){return !isNaN(n);});
+  if(!addrs.length){alert('Enter addresses like: 0,4,8,12,0,4');return;}
+  var delay=parseInt(document.getElementById('dm-seq-delay').value)||350;
+  dmReset(); var i=0;
+  var prog=document.getElementById('dm-progress');
+  prog.style.display='';
+  document.getElementById('dm-prog-tot').textContent=addrs.length;
+  document.getElementById('dm-btn-stop').style.display='';
+  function go(){
+    if(i>=addrs.length){document.getElementById('dm-btn-stop').style.display='none';return;}
+    document.getElementById('dm-addr').value=addrs[i];
+    document.getElementById('dm-prog-cur').textContent=i+1;
+    document.getElementById('dm-prog-addr').textContent=addrs[i];
+    document.getElementById('dm-prog-bar').style.width=((i+1)/addrs.length*100)+'%';
+    var hit=dmDoAccess(addrs[i]);
+    document.getElementById('dm-prog-result').textContent=hit?'HIT':'MISS';
+    document.getElementById('dm-prog-result').style.color=hit?'var(--green)':'var(--red)';
+    i++; _dmTimer=setTimeout(go,delay);
+  }
+  go();
+}
+function dmStopSeq(){if(_dmTimer)clearTimeout(_dmTimer);document.getElementById('dm-btn-stop').style.display='none';}
+
+function dmRunRand(){
+  var n=parseInt(document.getElementById('dm-rand-n').value)||20;
+  var delay=parseInt(document.getElementById('dm-rand-delay').value)||280;
+  dmReset(); var i=0;
+  function go(){
+    if(i>=n) return;
+    var addr=Math.floor(Math.random()*256);
+    document.getElementById('dm-addr').value=addr;
+    dmDoAccess(addr); i++;
+    setTimeout(go,delay);
+  }
+  go();
+}
+
+function dmRunInc(){
+  var start=parseInt(document.getElementById('dm-inc-start').value)||0;
+  var count=parseInt(document.getElementById('dm-inc-count').value)||16;
+  var delay=parseInt(document.getElementById('dm-inc-delay').value)||280;
+  var m=document.getElementById('dm-mode').value;
+  var step=(m==='auto-step')?dm.block:1;
+  dmReset(); var i=0;
+  function go(){
+    if(i>=count) return;
+    var addr=(start+i*step)&0xFF;
+    document.getElementById('dm-addr').value=addr;
+    dmDoAccess(addr); i++;
+    setTimeout(go,delay);
+  }
+  go();
 }
 
 function dmUpdateStats(){
   document.getElementById('dm-acc').textContent=dm.acc;
   document.getElementById('dm-hits').textContent=dm.hits;
   document.getElementById('dm-miss').textContent=dm.miss;
-  var hr=dm.acc>0?(dm.hits/dm.acc*100).toFixed(1)+'%':'—';
+  var hr=dm.acc>0?(dm.hits/dm.acc*100).toFixed(1)+'%':'--';
   document.getElementById('dm-hr').textContent=hr;
-  var barPct=dm.acc>0?(dm.hits/dm.acc*100):0;
-  document.getElementById('dm-bar').style.width=barPct+'%';
+  document.getElementById('dm-bar').style.width=(dm.acc>0?(dm.hits/dm.acc*100):0)+'%';
 }
 
 function dmRender(){
   var tb=document.getElementById('dm-tbody'); tb.innerHTML='';
   for(var i=0;i<dm.lines;i++){
     var c=dm.cache[i], tr=document.createElement('tr');
-    if(i===dm.lastLine) tr.className='row-active';
-    tr.innerHTML='<td>'+i+'</td><td><span class="tag '+(c.valid?'tag-valid':'tag-empty')+'">'+(c.valid?'1':'0')+'</span></td><td>'+(c.valid?c.tag:'—')+'</td><td style="color:var(--text2)">'+(c.valid?c.data:'empty')+'</td><td>'+(i===dm.lastLine?'← last':'')+'</td>';
+    var isLast=(i===dm.lastLine);
+    if(isLast) tr.className='row-active';
+    tr.innerHTML='<td>'+i+'</td>'
+      +'<td><span class="tag '+(c.valid?'tag-valid':'tag-empty')+'">'+(c.valid?'1':'0')+'</span></td>'
+      +'<td>'+(c.valid?'<b>'+c.tag+'</b>':'--')+'</td>'
+      +'<td style="color:var(--text2)">'+(c.valid?c.data:'empty')+'</td>'
+      +'<td>'+(isLast?'<span style="color:var(--blue);font-size:11px">← last</span>':'')+'</td>';
     tb.appendChild(tr);
   }
 }
 
-function dmReset(){dmInit();}
+function dmReset(){
+  if(_dmTimer) clearTimeout(_dmTimer);
+  dmInit();
+  var p=document.getElementById('dm-progress'); if(p) p.style.display='none';
+  var b=document.getElementById('dm-btn-stop'); if(b) b.style.display='none';
+}
+
+// Legacy demo shortcut (called by scenario buttons)
 function dmSeq(seq){
-  dmReset(); var i=0;
-  function step(){if(i>=seq.length)return; document.getElementById('dm-addr').value=seq[i++]; dmAccess(); if(i<seq.length) setTimeout(step,280);}
-  step();
+  document.getElementById('dm-mode').value='sequence';
+  document.getElementById('dm-seq-val').value=seq.join(',');
+  dmModeChange();
+  dmRunSeq();
 }
 
 // ========== SET ASSOCIATIVE ==========
 var sa={sets:4,ways:2,block:4,policy:'lru',cache:[],acc:0,hits:0,miss:0,evict:0,time:0};
+var _saTimer=null, _saAutoAddr=0;
 
 function saInit(){
   sa.sets=parseInt(document.getElementById('sa-sets').value);
@@ -1257,54 +1646,143 @@ function saInit(){
   sa.block=parseInt(document.getElementById('sa-block').value);
   sa.policy=document.getElementById('sa-policy').value;
   sa.cache=[];
-  for(var i=0;i<sa.sets;i++){sa.cache.push([]); for(var j=0;j<sa.ways;j++) sa.cache[i].push({valid:false,tag:-1,data:null,lru:0,freq:0,fo:0});}
-  sa.acc=sa.hits=sa.miss=sa.evict=sa.time=0;
+  for(var i=0;i<sa.sets;i++){
+    sa.cache.push([]);
+    for(var j=0;j<sa.ways;j++) sa.cache[i].push({valid:false,tag:-1,data:null,lru:0,freq:0,fo:0});
+  }
+  sa.acc=sa.hits=sa.miss=sa.evict=sa.time=0; _saAutoAddr=0;
   saRender(); saUpdateStats();
   document.getElementById('sa-log').innerHTML='<div class="log-row" style="color:var(--text3);font-size:11px">No accesses yet...</div>';
   document.getElementById('sa-breakdown').innerHTML='';
+  saHint();
+}
+
+function saModeChange(){
+  var m=document.getElementById('sa-mode').value;
+  document.getElementById('sa-row-manual').style.display=(m==='manual'||m==='auto-inc'||m==='auto-step')?'':'none';
+  document.getElementById('sa-row-seq').style.display=m==='sequence'?'':'none';
+  document.getElementById('sa-row-rand').style.display=m==='random'?'':'none';
+  document.getElementById('sa-row-inc').style.display=(m==='auto-inc'||m==='auto-step')?'':'none';
+  saHint();
+}
+
+function saHint(){
+  var el=document.getElementById('sa-next-hint'); if(!el) return;
+  var m=document.getElementById('sa-mode').value;
+  if(m==='auto-inc')   el.textContent='Next: addr '+(_saAutoAddr&0xFF);
+  else if(m==='auto-step') el.textContent='Next: addr '+(_saAutoAddr&0xFF)+' (step='+sa.block+')';
+  else el.textContent='';
 }
 
 function saGetInfo(addr){
-  var ob=Math.log2(sa.block)|0,ib=Math.log2(sa.sets)|0;
+  var ob=Math.log2(sa.block)|0, ib=Math.log2(sa.sets)|0;
   return {set:(addr>>ob)&(sa.sets-1), tag:addr>>(ob+ib)};
 }
 
-function saAccess(){
+function saDoAccess(addr){
+  addr=addr&0xFF;
   sa.sets=parseInt(document.getElementById('sa-sets').value);
   sa.ways=parseInt(document.getElementById('sa-ways').value);
   sa.block=parseInt(document.getElementById('sa-block').value);
   sa.policy=document.getElementById('sa-policy').value;
-  var addr=parseInt(document.getElementById('sa-addr').value)||0;
+  // rebuild cache if dimensions changed
+  if(sa.cache.length!==sa.sets||sa.cache[0].length!==sa.ways){saInit(); return saDoAccess(addr);}
   showBreakdown(addr,sa.sets,sa.block,'sa-breakdown');
   var info=saGetInfo(addr);
   sa.time++; sa.acc++;
   var set=sa.cache[info.set], hw=-1;
   for(var w=0;w<set.length;w++) if(set[w].valid&&set[w].tag===info.tag){hw=w;break;}
   var result, evNote='';
-  if(hw>=0){result='HIT';sa.hits++;set[hw].lru=sa.time;set[hw].freq++;}
-  else{
-    result='MISS';sa.miss++;
-    var fw=set.findIndex(w=>!w.valid), tw;
-    if(fw>=0){tw=fw;}
+  if(hw>=0){
+    result='HIT'; sa.hits++;
+    set[hw].lru=sa.time; set[hw].freq++;
+  } else {
+    result='MISS'; sa.miss++;
+    var fw=set.findIndex(function(x){return !x.valid;}), tw;
+    if(fw>=0){ tw=fw; }
     else{
       sa.evict++;
-      if(sa.policy==='lru') tw=set.reduce((a,b,i)=>set[i].lru<set[a].lru?i:a,0);
-      else if(sa.policy==='fifo') tw=set.reduce((a,b,i)=>set[i].fo<set[a].fo?i:a,0);
-      else if(sa.policy==='lfu') tw=set.reduce((a,b,i)=>set[i].freq<set[a].freq?i:a,0);
+      if(sa.policy==='lru')   tw=set.reduce(function(a,b,i){return set[i].lru<set[a].lru?i:a;},0);
+      else if(sa.policy==='fifo') tw=set.reduce(function(a,b,i){return set[i].fo<set[a].fo?i:a;},0);
+      else if(sa.policy==='lfu')  tw=set.reduce(function(a,b,i){return set[i].freq<set[a].freq?i:a;},0);
       else tw=Math.floor(Math.random()*set.length);
-      evNote='evict tag '+set[tw].tag;
+      evNote='evict W'+tw+' tag '+set[tw].tag;
     }
     set[tw]={valid:true,tag:info.tag,data:'['+addr+'..'+(addr+sa.block-1)+']',lru:sa.time,freq:1,fo:sa.time};
   }
   saRender(); saUpdateStats();
-  addLog('sa-log',addr,result,'set '+info.set+' tag '+info.tag+(evNote?' · '+evNote:''));
+  addLog('sa-log',addr,result,'set '+info.set+' tag '+info.tag+(evNote?' | '+evNote:''));
+  return result==='HIT';
+}
+
+function saAccess(){
+  var m=document.getElementById('sa-mode').value, addr;
+  if(m==='auto-inc'){   addr=_saAutoAddr&0xFF; _saAutoAddr++; }
+  else if(m==='auto-step'){ addr=_saAutoAddr&0xFF; _saAutoAddr+=sa.block; }
+  else if(m==='random'){ addr=Math.floor(Math.random()*256); }
+  else { addr=parseInt(document.getElementById('sa-addr').value)||0; }
+  document.getElementById('sa-addr').value=addr;
+  saDoAccess(addr); saHint();
+}
+
+function saRunSeq(){
+  var raw=document.getElementById('sa-seq-val').value;
+  var addrs=raw.split(',').map(function(s){return parseInt(s.trim());}).filter(function(n){return !isNaN(n);});
+  if(!addrs.length){alert('Enter addresses like: 0,4,8,12,0,4');return;}
+  var delay=parseInt(document.getElementById('sa-seq-delay').value)||350;
+  saReset(); var i=0;
+  document.getElementById('sa-progress').style.display='';
+  document.getElementById('sa-prog-tot').textContent=addrs.length;
+  document.getElementById('sa-btn-stop').style.display='';
+  function go(){
+    if(i>=addrs.length){document.getElementById('sa-btn-stop').style.display='none';return;}
+    document.getElementById('sa-addr').value=addrs[i];
+    document.getElementById('sa-prog-cur').textContent=i+1;
+    document.getElementById('sa-prog-addr').textContent=addrs[i];
+    document.getElementById('sa-prog-bar').style.width=((i+1)/addrs.length*100)+'%';
+    var hit=saDoAccess(addrs[i]);
+    document.getElementById('sa-prog-result').textContent=hit?'HIT':'MISS';
+    document.getElementById('sa-prog-result').style.color=hit?'var(--green)':'var(--red)';
+    i++; _saTimer=setTimeout(go,delay);
+  }
+  go();
+}
+function saStopSeq(){if(_saTimer)clearTimeout(_saTimer); document.getElementById('sa-btn-stop').style.display='none';}
+
+function saRunRand(){
+  var n=parseInt(document.getElementById('sa-rand-n').value)||20;
+  var delay=parseInt(document.getElementById('sa-rand-delay').value)||280;
+  saReset(); var i=0;
+  function go(){
+    if(i>=n) return;
+    var addr=Math.floor(Math.random()*256);
+    document.getElementById('sa-addr').value=addr;
+    saDoAccess(addr); i++; setTimeout(go,delay);
+  }
+  go();
+}
+
+function saRunInc(){
+  var start=parseInt(document.getElementById('sa-inc-start').value)||0;
+  var count=parseInt(document.getElementById('sa-inc-count').value)||16;
+  var delay=parseInt(document.getElementById('sa-inc-delay').value)||280;
+  var m=document.getElementById('sa-mode').value;
+  var step=(m==='auto-step')?sa.block:1;
+  saReset(); var i=0;
+  function go(){
+    if(i>=count) return;
+    var addr=(start+i*step)&0xFF;
+    document.getElementById('sa-addr').value=addr;
+    saDoAccess(addr); i++; setTimeout(go,delay);
+  }
+  go();
 }
 
 function saUpdateStats(){
   document.getElementById('sa-acc').textContent=sa.acc;
   document.getElementById('sa-hits').textContent=sa.hits;
   document.getElementById('sa-miss').textContent=sa.miss;
-  document.getElementById('sa-hr').textContent=sa.acc>0?(sa.hits/sa.acc*100).toFixed(1)+'%':'—';
+  document.getElementById('sa-hr').textContent=sa.acc>0?(sa.hits/sa.acc*100).toFixed(1)+'%':'--';
   document.getElementById('sa-evict').textContent=sa.evict;
 }
 
@@ -1315,104 +1793,208 @@ function saRender(){
     var lbl=document.createElement('span'); lbl.className='set-lbl'; lbl.textContent='Set '+i; row.appendChild(lbl);
     for(var w=0;w<sa.cache[i].length;w++){
       var line=sa.cache[i][w], cell=document.createElement('div');
+      var isActive=(sa.cache[i][w].valid && sa.cache[i][w].tag === (sa.lastAccessedTag||{set:-1}).tag && i===(sa.lastAccessedTag||{set:-1}).set);
       cell.className='way-cell'+(line.valid?' way-valid':'');
-      cell.innerHTML=line.valid?'<span class="tag tag-valid" style="margin-right:4px">W'+w+'</span>tag:'+line.tag+'<br><span style="color:var(--text2);font-size:10px">'+line.data+'</span>':'<span class="tag tag-empty">W'+w+' — empty</span>';
+      cell.innerHTML=line.valid
+        ?'<span class="tag tag-valid" style="margin-right:4px">W'+w+'</span>tag:'+line.tag+'<br><span style="color:var(--text2);font-size:10px">'+line.data+'</span>'
+        :'<span class="tag tag-empty">W'+w+' empty</span>';
       row.appendChild(cell);
     }
     v.appendChild(row);
   }
 }
 
-function saReset(){saInit();}
-function saSeq(seq){
-  saReset(); var i=0;
-  function step(){if(i>=seq.length)return; document.getElementById('sa-addr').value=seq[i++]; saAccess(); if(i<seq.length) setTimeout(step,220);}
-  step();
+function saReset(){
+  if(_saTimer) clearTimeout(_saTimer);
+  saInit();
+  var p=document.getElementById('sa-progress'); if(p) p.style.display='none';
+  var b=document.getElementById('sa-btn-stop'); if(b) b.style.display='none';
+}
+
+// Legacy demo button handler
+function saSeq(seq){ saLoadDemo(seq); }
+function saLoadDemo(seq){
+  document.getElementById('sa-mode').value='sequence';
+  document.getElementById('sa-seq-val').value=seq.join(',');
+  saModeChange();
+  saRunSeq();
 }
 
 // ========== FULLY ASSOCIATIVE ==========
 var fa={lines:8,block:4,policy:'lru',cache:[],acc:0,hits:0,miss:0,evict:0,time:0};
+var _faTimer=null, _faAutoAddr=0;
 
 function faInit(){
   fa.lines=parseInt(document.getElementById('fa-lines').value);
   fa.block=parseInt(document.getElementById('fa-block').value);
   fa.policy=document.getElementById('fa-policy').value;
-  fa.cache=[]; fa.acc=fa.hits=fa.miss=fa.evict=fa.time=0;
+  fa.cache=[]; fa.acc=fa.hits=fa.miss=fa.evict=fa.time=0; _faAutoAddr=0;
   for(var i=0;i<fa.lines;i++) fa.cache.push({valid:false,tag:-1,data:null,lru:0,freq:0,fo:0});
   faRender(); faUpdateStats();
-  document.getElementById('fa-log').innerHTML='<div class="log-row" style="color:var(--text3);font-size:11px">Run a sequence first...</div>';
+  var log=document.getElementById('fa-log');
+  if(log) log.innerHTML='<div class="log-row" style="color:var(--text3);font-size:11px">No accesses yet...</div>';
+  faHint();
 }
 
-function faAccessOne(addr, futureAddrs){
+function faModeChange(){
+  var m=document.getElementById('fa-mode').value;
+  document.getElementById('fa-row-manual').style.display=(m==='manual'||m==='auto-inc'||m==='auto-step')?'':'none';
+  document.getElementById('fa-row-seq').style.display=m==='sequence'?'':'none';
+  document.getElementById('fa-row-rand').style.display=m==='random'?'':'none';
+  document.getElementById('fa-row-inc').style.display=(m==='auto-inc'||m==='auto-step')?'':'none';
+  faHint();
+}
+
+function faHint(){
+  var el=document.getElementById('fa-next-hint'); if(!el) return;
+  var m=document.getElementById('fa-mode').value;
+  if(m==='auto-inc')   el.textContent='Next: addr '+(_faAutoAddr&0xFF);
+  else if(m==='auto-step') el.textContent='Next: addr '+(_faAutoAddr&0xFF)+' (step='+fa.block+')';
+  else el.textContent='';
+}
+
+function faDoAccess(addr, futureAddrs){
+  addr=addr&0xFF;
   fa.lines=parseInt(document.getElementById('fa-lines').value);
   fa.block=parseInt(document.getElementById('fa-block').value);
   fa.policy=document.getElementById('fa-policy').value;
+  if(fa.cache.length!==fa.lines){faInit();}
   var ob=Math.log2(fa.block)|0, tag=addr>>ob;
   fa.time++; fa.acc++;
-  var hi=fa.cache.findIndex(c=>c.valid&&c.tag===tag);
+  var hi=fa.cache.findIndex(function(c){return c.valid&&c.tag===tag;});
   var result, evNote='';
-  if(hi>=0){result='HIT';fa.hits++;fa.cache[hi].lru=fa.time;fa.cache[hi].freq++;}
-  else{
-    result='MISS';fa.miss++;
-    var fi=fa.cache.findIndex(c=>!c.valid), ti;
-    if(fi>=0){ti=fi;}
+  if(hi>=0){
+    result='HIT'; fa.hits++;
+    fa.cache[hi].lru=fa.time; fa.cache[hi].freq++;
+  } else {
+    result='MISS'; fa.miss++;
+    var fi=fa.cache.findIndex(function(c){return !c.valid;}), ti;
+    if(fi>=0){ ti=fi; }
     else{
       fa.evict++;
-      if(fa.policy==='lru') ti=fa.cache.reduce((a,b,i)=>fa.cache[i].lru<fa.cache[a].lru?i:a,0);
-      else if(fa.policy==='fifo') ti=fa.cache.reduce((a,b,i)=>fa.cache[i].fo<fa.cache[a].fo?i:a,0);
-      else if(fa.policy==='lfu') ti=fa.cache.reduce((a,b,i)=>fa.cache[i].freq<fa.cache[a].freq?i:a,0);
+      if(fa.policy==='lru')   ti=fa.cache.reduce(function(a,b,i){return fa.cache[i].lru<fa.cache[a].lru?i:a;},0);
+      else if(fa.policy==='fifo') ti=fa.cache.reduce(function(a,b,i){return fa.cache[i].fo<fa.cache[a].fo?i:a;},0);
+      else if(fa.policy==='lfu')  ti=fa.cache.reduce(function(a,b,i){return fa.cache[i].freq<fa.cache[a].freq?i:a;},0);
       else if(fa.policy==='opt'){
-        var mx=-1;
+        var mx=-1, ob2=Math.log2(fa.block)|0;
         fa.cache.forEach(function(c,ci){
-          var ob2=Math.log2(fa.block)|0;
-          var ni=futureAddrs.findIndex(function(r){return (r>>ob2)===c.tag;});
-          var d=ni===-1?99999:ni;
+          var ni=(futureAddrs||[]).findIndex(function(r){return (r>>ob2)===c.tag;});
+          var d=(ni===-1)?99999:ni;
           if(d>mx){mx=d;ti=ci;}
         });
+        if(ti===undefined) ti=0;
       }
       else ti=Math.floor(Math.random()*fa.cache.length);
-      evNote='evict tag '+fa.cache[ti].tag;
-      fa.cache[ti]={valid:true,tag:tag,data:'['+addr+'..'+(addr+fa.block-1)+']',lru:fa.time,freq:1,fo:fa.time};
+      evNote='evict L'+ti+' tag '+fa.cache[ti].tag;
     }
-    if(fi>=0) fa.cache[fi]={valid:true,tag:tag,data:'['+addr+'..'+(addr+fa.block-1)+']',lru:fa.time,freq:1,fo:fa.time};
+    fa.cache[ti]={valid:true,tag:tag,data:'['+addr+'..'+(addr+fa.block-1)+']',lru:fa.time,freq:1,fo:fa.time};
   }
-  return {result,evNote};
+  fa.lastAccTag=tag;
+  faRender(); faUpdateStats();
+  addLog('fa-log',addr,result,(evNote||'')+' | tag '+tag);
+  return result==='HIT';
+}
+
+function faAccess(){
+  var m=document.getElementById('fa-mode').value, addr;
+  if(m==='auto-inc'){   addr=_faAutoAddr&0xFF; _faAutoAddr++; }
+  else if(m==='auto-step'){ addr=_faAutoAddr&0xFF; _faAutoAddr+=fa.block; }
+  else if(m==='random'){ addr=Math.floor(Math.random()*256); }
+  else { addr=parseInt(document.getElementById('fa-addr').value)||0; }
+  document.getElementById('fa-addr').value=addr;
+  faDoAccess(addr,[]); faHint();
 }
 
 function faRunSeq(){
-  faInit();
   var raw=document.getElementById('fa-seq').value;
-  var addrs=raw.split(',').map(s=>parseInt(s.trim())).filter(n=>!isNaN(n));
-  var i=0;
-  function step(){
-    if(i>=addrs.length)return;
-    var r=faAccessOne(addrs[i], addrs.slice(i+1));
-    addLog('fa-log',addrs[i],r.result,r.evNote);
-    faRender(); faUpdateStats();
-    i++; if(i<addrs.length) setTimeout(step,180);
+  var addrs=raw.split(',').map(function(s){return parseInt(s.trim());}).filter(function(n){return !isNaN(n);});
+  if(!addrs.length){alert('Enter addresses like: 0,4,8,12,0,4');return;}
+  var delay=parseInt(document.getElementById('fa-seq-delay').value)||350;
+  faReset(); var i=0;
+  document.getElementById('fa-progress').style.display='';
+  document.getElementById('fa-prog-tot').textContent=addrs.length;
+  document.getElementById('fa-btn-stop').style.display='';
+  function go(){
+    if(i>=addrs.length){document.getElementById('fa-btn-stop').style.display='none';return;}
+    document.getElementById('fa-addr').value=addrs[i];
+    document.getElementById('fa-prog-cur').textContent=i+1;
+    document.getElementById('fa-prog-addr').textContent=addrs[i];
+    document.getElementById('fa-prog-bar').style.width=((i+1)/addrs.length*100)+'%';
+    var hit=faDoAccess(addrs[i], addrs.slice(i+1));
+    document.getElementById('fa-prog-result').textContent=hit?'HIT':'MISS';
+    document.getElementById('fa-prog-result').style.color=hit?'var(--green)':'var(--red)';
+    i++; _faTimer=setTimeout(go,delay);
   }
-  step();
+  go();
+}
+function faStopSeq(){if(_faTimer)clearTimeout(_faTimer); document.getElementById('fa-btn-stop').style.display='none';}
+
+function faRunRand(){
+  var n=parseInt(document.getElementById('fa-rand-n').value)||20;
+  var delay=parseInt(document.getElementById('fa-rand-delay').value)||280;
+  faReset(); var i=0;
+  function go(){
+    if(i>=n) return;
+    var addr=Math.floor(Math.random()*256);
+    document.getElementById('fa-addr').value=addr;
+    faDoAccess(addr,[]); i++; setTimeout(go,delay);
+  }
+  go();
+}
+
+function faRunInc(){
+  var start=parseInt(document.getElementById('fa-inc-start').value)||0;
+  var count=parseInt(document.getElementById('fa-inc-count').value)||16;
+  var delay=parseInt(document.getElementById('fa-inc-delay').value)||280;
+  var m=document.getElementById('fa-mode').value;
+  var step=(m==='auto-step')?fa.block:1;
+  faReset(); var i=0;
+  function go(){
+    if(i>=count) return;
+    var addr=(start+i*step)&0xFF;
+    document.getElementById('fa-addr').value=addr;
+    faDoAccess(addr,[]); i++; setTimeout(go,delay);
+  }
+  go();
 }
 
 function faUpdateStats(){
   document.getElementById('fa-acc').textContent=fa.acc;
   document.getElementById('fa-hits').textContent=fa.hits;
   document.getElementById('fa-miss').textContent=fa.miss;
-  document.getElementById('fa-hr').textContent=fa.acc>0?(fa.hits/fa.acc*100).toFixed(1)+'%':'—';
+  document.getElementById('fa-hr').textContent=fa.acc>0?(fa.hits/fa.acc*100).toFixed(1)+'%':'--';
   document.getElementById('fa-evict').textContent=fa.evict;
 }
 
 function faRender(){
-  var v=document.getElementById('fa-grid'); v.innerHTML='';
+  var v=document.getElementById('fa-grid'); if(!v) return; v.innerHTML='';
   for(var i=0;i<fa.cache.length;i++){
     var c=fa.cache[i], cell=document.createElement('div');
-    cell.className='fa-cell'+(c.valid?' fa-valid':'');
-    cell.innerHTML='<div style="font-size:10px;color:var(--text3);margin-bottom:2px">L'+i+'</div>'+(c.valid?'tag: '+c.tag+'<br><span style="font-size:10px;color:var(--text2)">'+c.data+'</span>':'<span class="tag tag-empty">empty</span>');
+    var isLast=(c.valid && c.tag===fa.lastAccTag && fa.acc>0);
+    cell.className='fa-cell'+(c.valid?' fa-valid':'')+(isLast?' fa-last':'');
+    cell.style.border=isLast?'1.5px solid var(--blue)':'' ;
+    cell.innerHTML='<div style="font-size:10px;color:var(--text3);margin-bottom:2px">L'+i+'</div>'
+      +(c.valid?'tag: <b>'+c.tag+'</b><br><span style="font-size:10px;color:var(--text2)">'+c.data+'</span>'
+        +'<br><span style="font-size:9px;color:var(--text3)">freq:'+c.freq+'</span>'
+       :'<span class="tag tag-empty">empty</span>');
     v.appendChild(cell);
   }
 }
 
-function faReset(){faInit();}
+function faReset(){
+  if(_faTimer) clearTimeout(_faTimer);
+  faInit();
+  var p=document.getElementById('fa-progress'); if(p) p.style.display='none';
+  var b=document.getElementById('fa-btn-stop'); if(b) b.style.display='none';
+}
+
+// Legacy preset handler
+function faLoadDemo(seq){
+  document.getElementById('fa-mode').value='sequence';
+  document.getElementById('fa-seq').value=seq.join(',');
+  faModeChange();
+  faRunSeq();
+}
 
 // ========== WRITE POLICIES ==========
 var wt={cache:{},mem:{},ops:[]};
